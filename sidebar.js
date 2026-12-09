@@ -117,6 +117,9 @@
             <div class="sidebar-menu-item" id="menu-school" onclick="window.location.href='schoolinfo.html'">
                 <i class="fas fa-user-graduate"></i> 학교별 인원 구성
             </div>
+            <div class="sidebar-menu-item" id="menu-ot" onclick="window.location.href='ot.html'">
+                <i class="fas fa-file-lines"></i> OT용 써머리노트
+            </div>
         </div>
     `;
 
@@ -132,6 +135,8 @@
         sidebar.querySelector('#menu-coming3').classList.add('active');
     } else if (path.includes('schoolinfo.html')) {
         sidebar.querySelector('#menu-school').classList.add('active');
+    } else if (path.includes('ot.html')) {
+        sidebar.querySelector('#menu-ot').classList.add('active');
     }
 
     // body 첫 번째 자식으로 사이드바 삽입
