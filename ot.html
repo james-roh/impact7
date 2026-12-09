@@ -1012,87 +1012,44 @@
         </div>
       `;
 
-      // 2. Timetable Card
-      let timetableCardHtml = '';
-      if (trackId === 'prehigh') {
-        timetableCardHtml = `
-          <div class="rounded-2xl bg-white border border-mate-border p-4 sm:p-5 shadow-2xs h-full">
-            <h4 class="text-sm font-extrabold text-mate-ink flex items-center gap-2 mb-3">
-              <span class="w-2 h-2 rounded-full bg-mate-green"></span>
-              시간표 (${escapeHtml(p.day1Label)} / ${escapeHtml(p.day2Label)})
-            </h4>
-            <div class="overflow-x-auto">
-              <table class="w-full text-xs border-collapse">
-                <thead>
-                  <tr class="bg-stone-100 text-mate-ink">
-                    <th class="border border-stone-300 px-2.5 py-1.5 text-center whitespace-nowrap w-16">교시</th>
-                    <th class="border border-stone-300 px-2 py-1.5">${escapeHtml(p.day1Label)}</th>
-                    <th class="border border-stone-300 px-2 py-1.5">${escapeHtml(p.day2Label)}</th>
-                    <th class="border border-stone-300 px-2 py-1.5">3열</th>
-                  </tr>
-                </thead>
-                <tbody>
+      // 2. Timetable Card (초중등 / 고등 / 예비고 공통: 요일 2칸, 요일 헤더 입력 가능)
+      const dayHeadInput = (key) => `
+        <th class="border border-stone-300 p-0">
+          <input type="text" class="${INPUT_CLS} !py-1.5 !px-2 !text-xs text-center font-bold" value="${escapeHtml(p[key])}" oninput="updatePersonalField('${key}', this.value)" />
+        </th>`;
+
+      const timetableCellInput = (key) => `
+        <td class="border border-stone-300 p-0">
+          <input type="text" class="${INPUT_CLS} !py-1.5 !px-2 !text-xs text-center" value="${escapeHtml(p.timetable[key])}" oninput="updatePersonalField('timetable.${key}', this.value)" />
+        </td>`;
+
+      const timetableCardHtml = `
+        <div class="rounded-2xl bg-white border border-mate-border p-4 sm:p-5 shadow-2xs h-full">
+          <h4 class="text-sm font-extrabold text-mate-ink flex items-center gap-2 mb-3">
+            <span class="w-2 h-2 rounded-full bg-mate-green"></span>
+            시간표
+          </h4>
+          <div class="overflow-x-auto">
+            <table class="w-full text-xs border-collapse">
+              <thead>
+                <tr class="bg-stone-100 text-mate-ink">
+                  <th class="border border-stone-300 px-2.5 py-1.5 text-center whitespace-nowrap w-16">교시</th>
+                  ${dayHeadInput('day1Label')}
+                  ${dayHeadInput('day2Label')}
+                </tr>
+              </thead>
+              <tbody>
+                ${[1, 2, 3].map((n) => `
                   <tr>
-                    <td class="border border-stone-300 px-2.5 py-1.5 font-bold text-center whitespace-nowrap">1교시</td>
-                    <td class="border border-stone-300 p-0"><input type="text" class="${INPUT_CLS} !py-1.5 !px-2 !text-xs text-center" value="${escapeHtml(p.timetable.p1Day1)}" oninput="updatePersonalField('timetable.p1Day1', this.value)" /></td>
-                    <td class="border border-stone-300 p-0"><input type="text" class="${INPUT_CLS} !py-1.5 !px-2 !text-xs text-center" value="${escapeHtml(p.timetable.p1Day2)}" oninput="updatePersonalField('timetable.p1Day2', this.value)" /></td>
-                    <td class="border border-stone-300 p-0"><input type="text" class="${INPUT_CLS} !py-1.5 !px-2 !text-xs text-center" value="${escapeHtml(p.timetable.p1Day3)}" oninput="updatePersonalField('timetable.p1Day3', this.value)" /></td>
-                  </tr>
-                  <tr>
-                    <td class="border border-stone-300 px-2.5 py-1.5 font-bold text-center whitespace-nowrap">2교시</td>
-                    <td class="border border-stone-300 p-0"><input type="text" class="${INPUT_CLS} !py-1.5 !px-2 !text-xs text-center" value="${escapeHtml(p.timetable.p2Day1)}" oninput="updatePersonalField('timetable.p2Day1', this.value)" /></td>
-                    <td class="border border-stone-300 p-0"><input type="text" class="${INPUT_CLS} !py-1.5 !px-2 !text-xs text-center" value="${escapeHtml(p.timetable.p2Day2)}" oninput="updatePersonalField('timetable.p2Day2', this.value)" /></td>
-                    <td class="border border-stone-300 p-0"><input type="text" class="${INPUT_CLS} !py-1.5 !px-2 !text-xs text-center" value="${escapeHtml(p.timetable.p2Day3)}" oninput="updatePersonalField('timetable.p2Day3', this.value)" /></td>
-                  </tr>
-                  <tr>
-                    <td class="border border-stone-300 px-2.5 py-1.5 font-bold text-center whitespace-nowrap">3교시</td>
-                    <td class="border border-stone-300 p-0"><input type="text" class="${INPUT_CLS} !py-1.5 !px-2 !text-xs text-center" value="${escapeHtml(p.timetable.p3Day1)}" oninput="updatePersonalField('timetable.p3Day1', this.value)" /></td>
-                    <td class="border border-stone-300 p-0"><input type="text" class="${INPUT_CLS} !py-1.5 !px-2 !text-xs text-center" value="${escapeHtml(p.timetable.p3Day2)}" oninput="updatePersonalField('timetable.p3Day2', this.value)" /></td>
-                    <td class="border border-stone-300 p-0"><input type="text" class="${INPUT_CLS} !py-1.5 !px-2 !text-xs text-center" value="${escapeHtml(p.timetable.p3Day3)}" oninput="updatePersonalField('timetable.p3Day3', this.value)" /></td>
-                  </tr>
-                </tbody>
-              </table>
-            </div>
+                    <td class="border border-stone-300 px-2.5 py-1.5 font-bold text-center whitespace-nowrap">${n}교시</td>
+                    ${timetableCellInput('p' + n + 'Day1')}
+                    ${timetableCellInput('p' + n + 'Day2')}
+                  </tr>`).join('')}
+              </tbody>
+            </table>
           </div>
-        `;
-      } else {
-        timetableCardHtml = `
-          <div class="rounded-2xl bg-white border border-mate-border p-4 sm:p-5 shadow-2xs h-full">
-            <h4 class="text-sm font-extrabold text-mate-ink flex items-center gap-2 mb-3">
-              <span class="w-2 h-2 rounded-full bg-mate-green"></span>
-              시간표 (${escapeHtml(p.day1Label)} / ${escapeHtml(p.day2Label)})
-            </h4>
-            <div class="overflow-x-auto">
-              <table class="w-full text-xs border-collapse">
-                <thead>
-                  <tr class="bg-stone-100 text-mate-ink">
-                    <th class="border border-stone-300 px-2.5 py-1.5 text-center whitespace-nowrap w-16">교시</th>
-                    <th class="border border-stone-300 px-2 py-1.5">${escapeHtml(p.day1Label)}</th>
-                    <th class="border border-stone-300 px-2 py-1.5">${escapeHtml(p.day2Label)}</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  <tr>
-                    <td class="border border-stone-300 px-2.5 py-1.5 font-bold text-center whitespace-nowrap">1교시</td>
-                    <td class="border border-stone-300 p-0"><input type="text" class="${INPUT_CLS} !py-1.5 !px-2 !text-xs text-center" value="${escapeHtml(p.timetable.p1Day1)}" oninput="updatePersonalField('timetable.p1Day1', this.value)" /></td>
-                    <td class="border border-stone-300 p-0"><input type="text" class="${INPUT_CLS} !py-1.5 !px-2 !text-xs text-center" value="${escapeHtml(p.timetable.p1Day2)}" oninput="updatePersonalField('timetable.p1Day2', this.value)" /></td>
-                  </tr>
-                  <tr>
-                    <td class="border border-stone-300 px-2.5 py-1.5 font-bold text-center whitespace-nowrap">2교시</td>
-                    <td class="border border-stone-300 p-0"><input type="text" class="${INPUT_CLS} !py-1.5 !px-2 !text-xs text-center" value="${escapeHtml(p.timetable.p2Day1)}" oninput="updatePersonalField('timetable.p2Day1', this.value)" /></td>
-                    <td class="border border-stone-300 p-0"><input type="text" class="${INPUT_CLS} !py-1.5 !px-2 !text-xs text-center" value="${escapeHtml(p.timetable.p2Day2)}" oninput="updatePersonalField('timetable.p2Day2', this.value)" /></td>
-                  </tr>
-                  <tr>
-                    <td class="border border-stone-300 px-2.5 py-1.5 font-bold text-center whitespace-nowrap">3교시</td>
-                    <td class="border border-stone-300 p-0"><input type="text" class="${INPUT_CLS} !py-1.5 !px-2 !text-xs text-center" value="${escapeHtml(p.timetable.p3Day1)}" oninput="updatePersonalField('timetable.p3Day1', this.value)" /></td>
-                    <td class="border border-stone-300 p-0"><input type="text" class="${INPUT_CLS} !py-1.5 !px-2 !text-xs text-center" value="${escapeHtml(p.timetable.p3Day2)}" oninput="updatePersonalField('timetable.p3Day2', this.value)" /></td>
-                  </tr>
-                </tbody>
-              </table>
-            </div>
-          </div>
-        `;
-      }
+        </div>
+      `;
 
       // Row 1: 학생 정보 + 시간표
       let html = `
@@ -1526,7 +1483,7 @@
             </div>
 
             <div class="md:col-span-7 flex flex-col">
-   <div class="text-xs font-extrabold text-gray-900 mb-1">시간표</div>
+              <div class="text-xs font-extrabold text-gray-900 mb-1">시간표</div>
               <table class="w-full ot-table flex-1 h-full text-center">
                 <thead>
                   <tr>
@@ -1687,7 +1644,6 @@
                     <th class="w-16">교시</th>
                     <th>${escapeHtml(p.day1Label)}</th>
                     <th>${escapeHtml(p.day2Label)}</th>
-                    <th>구분</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -1695,19 +1651,16 @@
                     <th>1교시</th>
                     <td>${escapeHtml(p.timetable.p1Day1)}</td>
                     <td>${escapeHtml(p.timetable.p1Day2)}</td>
-                    <td>${escapeHtml(p.timetable.p1Day3)}</td>
                   </tr>
                   <tr>
                     <th>2교시</th>
                     <td>${escapeHtml(p.timetable.p2Day1)}</td>
                     <td>${escapeHtml(p.timetable.p2Day2)}</td>
-                    <td>${escapeHtml(p.timetable.p2Day3)}</td>
                   </tr>
                   <tr>
                     <th>3교시</th>
                     <td>${escapeHtml(p.timetable.p3Day1)}</td>
                     <td>${escapeHtml(p.timetable.p3Day2)}</td>
-                    <td>${escapeHtml(p.timetable.p3Day3)}</td>
                   </tr>
                 </tbody>
               </table>
