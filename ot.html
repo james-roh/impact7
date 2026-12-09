@@ -102,6 +102,31 @@
         line-height: 1.32 !important;
       }
     }
+        /* ===== 인쇄 모드 (html.print-mode) : 화면 폭과 무관하게 인쇄 레이아웃 고정 ===== */
+    html.print-mode #ot-preview-sheet {
+      box-shadow: none !important;
+      border: 1.5px solid #1f2937 !important;
+      border-radius: 6px !important;
+      padding: 8px 12px !important;
+      max-width: none !important;
+      margin: 0 !important;
+    }
+
+    html.print-mode .ot-table th,
+    html.print-mode .ot-table td {
+      padding: 5px 7px !important;
+      font-size: 11.5px !important;
+      line-height: 1.32 !important;
+    }
+
+    /* md:grid-cols-12 대신 항상 12열 그리드 사용 */
+    html.print-mode #ot-preview-sheet .grid-cols-1 {
+      grid-template-columns: repeat(12, minmax(0, 1fr)) !important;
+    }
+    html.print-mode #ot-preview-sheet [class~="md:col-span-4"] { grid-column: span 4 / span 4 !important; }
+    html.print-mode #ot-preview-sheet [class~="md:col-span-5"] { grid-column: span 5 / span 5 !important; }
+    html.print-mode #ot-preview-sheet [class~="md:col-span-7"] { grid-column: span 7 / span 7 !important; }
+    html.print-mode #ot-preview-sheet [class~="md:col-span-8"] { grid-column: span 8 / span 8 !important; }
   </style>
 </head>
 <body class="bg-mate-bg text-mate-ink antialiased selection:bg-mate-accent/50">
@@ -832,28 +857,39 @@
       showToast('브라우저 미리보기 창에서 Ctrl+P(또는 Cmd+P)를 눌러 인쇄해 주세요.');
     }
 
-    // A4 세로 높이(297mm)에서 상하 여백(8mm × 2)을 뺀 인쇄 가능 높이 (px)
-    const A4_PRINT_HEIGHT_PX = (297 - 16) * 96 / 25.4;
+    // A4 세로 용지 기준 여백 8mm, 인쇄 가능 크기
+    const PRINT_PAGE_HEIGHT_MM = 297 - 16;   // 281mm
+    const PRINT_PAGE_WIDTH_MM = 210 - 16;    // 194mm
+    const MM_TO_PX = 96 / 25.4;
 
-    // 인쇄 직전: 미리보기 높이가 한 장을 넘으면 zoom으로 비율만큼 축소
-    function fitSheetToOnePage() {
+    // 인쇄 직전: 인쇄 모드 적용 → 인쇄 폭으로 고정 → 높이 측정 → 한 장을 넘으면 축소
+    function preparePrintLayout() {
       const sheetEl = document.getElementById('ot-preview-sheet');
       if (!sheetEl) return;
+
+      document.documentElement.classList.add('print-mode');
+      sheetEl.style.width = PRINT_PAGE_WIDTH_MM + 'mm';
       sheetEl.style.zoom = '1';
-      const contentHeight = sheetEl.getBoundingClientRect().height;
-      const scale = Math.min(1, A4_PRINT_HEIGHT_PX / contentHeight);
+
+      const contentPx = sheetEl.getBoundingClientRect().height;
+      const maxPx = PRINT_PAGE_HEIGHT_MM * MM_TO_PX * 0.98; // 여유 2%
+      const scale = Math.min(1, maxPx / contentPx);
       sheetEl.style.zoom = String(scale);
     }
 
-    // 인쇄 후: 화면 보기 크기로 원상복구
-    function resetSheetZoom() {
+    // 인쇄 후: 인쇄 모드와 임시 크기/축소를 원상복구
+    function restorePrintLayout() {
       const sheetEl = document.getElementById('ot-preview-sheet');
-      if (sheetEl) sheetEl.style.zoom = '';
+      document.documentElement.classList.remove('print-mode');
+      if (sheetEl) {
+        sheetEl.style.zoom = '';
+        sheetEl.style.width = '';
+      }
     }
 
-    // 버튼 인쇄뿐 아니라 Ctrl+P로 인쇄해도 동작하도록 이벤트 등록
-    window.addEventListener('beforeprint', fitSheetToOnePage);
-    window.addEventListener('afterprint', resetSheetZoom);
+    // 버튼 인쇄와 Ctrl+P 인쇄 모두 적용
+    window.addEventListener('beforeprint', preparePrintLayout);
+    window.addEventListener('afterprint', restorePrintLayout);
 
     // Trigger print dialog
     function handlePrint() {
