@@ -1,1130 +1,150 @@
-<!DOCTYPE html>
-<html lang="ko">
-<head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>IMPACT7 행정업무 MATE - OT 용 써머리노트</title>
-  <script src="https://cdn.tailwindcss.com"></script>
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+KR:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-  <script>
-    tailwind.config = {
-      theme: {
-        extend: {
-          fontFamily: {
-            sans: ['"Noto Sans KR"', 'Inter', 'sans-serif'],
-          },
-          colors: {
-            mate: {
-              bg: '#F4F1EA',
-              sidebar: '#E6E1D6',
-              sidebarHover: '#DBD4C5',
-              accent: '#D6BE96',
-              green: '#1B5E3A',
-              greenDark: '#124228',
-              greenSoft: '#EAF3EE',
-              border: '#D8D1C3',
-              ink: '#1E2421',
-              muted: '#5E6660',
-            },
-          },
-        },
-      },
-    };
-  </script>
-  <style>
-    /* Custom scrollbar & sheet styling */
-    .ot-sheet {
-      background: #ffffff;
-      color: #111827;
-      border: 1px solid #d1d5db;
-      box-shadow: 0 12px 30px -12px rgba(15, 23, 42, 0.14);
-    }
-
-    .ot-table {
-      width: 100%;
-      border-collapse: collapse;
-    }
-
-    .ot-table th,
-    .ot-table td {
-      border: 1px solid #374151;
-      padding: 6px 8px;
-      font-size: 12.5px;
-      line-height: 1.38;
-      vertical-align: middle;
-    }
-
-    .ot-table th {
-      background-color: #f3f4f6;
-      font-weight: 700;
-      color: #111827;
-    }
-
-    /* Clean print output: fit preview sheet onto a single A4 page */
-    @media print {
-      @page {
-        size: A4 portrait;
-        margin: 8mm 8mm;
-      }
-
-      html,
-      body,
-      #app,
-      main,
-      #ot-workspace-view,
-      #ot-workspace-view > div {
-        background: #ffffff !important;
-        margin: 0 !important;
-        padding: 0 !important;
-        width: 100% !important;
-        min-height: 0 !important;
-        height: auto !important;
-        overflow: visible !important;
-        display: block !important;
-        -webkit-print-color-adjust: exact !important;
-        print-color-adjust: exact !important;
-      }
-
-      .no-print {
-        display: none !important;
-      }
-
-      #print-area-wrapper {
-        display: block !important;
-        width: 100% !important;
-        margin: 0 !important;
-        padding: 0 !important;
-      }
-
-      .ot-sheet {
-        box-shadow: none !important;
-        border: 1.5px solid #1f2937 !important;
-        border-radius: 6px !important;
-        width: 100% !important;
-        max-width: 100% !important;
-        margin: 0 !important;
-        padding: 10px 14px !important;
-        break-inside: avoid !important;
-        page-break-inside: avoid !important;
-      }
-
-      .ot-sheet * {
-        break-inside: avoid !important;
-        page-break-inside: avoid !important;
-      }
-
-      .ot-table th,
-      .ot-table td {
-        padding: 3.5px 6px !important;
-        font-size: 10.5px !important;
-        line-height: 1.24 !important;
-      }
-    }
-  </style>
-</head>
-<body class="bg-mate-bg text-mate-ink antialiased selection:bg-mate-accent/50">
-  <div id="app" class="min-h-screen flex flex-col lg:flex-row">
-    <!-- Mobile Backdrop -->
-    <div
-      id="sidebar-backdrop"
-      class="no-print fixed inset-0 z-30 bg-black/35 hidden lg:hidden"
-      onclick="toggleMobileMenu(false)"
-    ></div>
-
-    <!-- Left Sidebar Navigation -->
-    <aside
-      id="sidebar"
-      class="no-print fixed lg:sticky top-0 left-0 z-40 h-screen w-64 shrink-0 bg-mate-sidebar border-r border-mate-border flex flex-col justify-between transition-transform duration-200 -translate-x-full lg:translate-x-0"
-    >
-      <div class="p-5 overflow-y-auto">
-        <!-- Brand Title -->
-        <div class="mb-7 pt-1">
-          <p class="text-[11px] font-bold tracking-[0.14em] text-mate-green uppercase mb-1">
-            IMPACT7
-          </p>
-          <h1 class="text-[22px] font-extrabold text-mate-greenDark tracking-tight leading-snug">
-            행정업무 MATE
-          </h1>
-        </div>
-
-        <!-- Navigation Menu List -->
-        <nav aria-label="행정업무 메뉴" class="space-y-1.5" id="sidebar-nav">
-          <!-- Rendered dynamically via JS -->
-        </nav>
-      </div>
-
-      <!-- Sidebar Footer -->
-      <div class="p-4 border-t border-mate-border/80 bg-mate-sidebar/90 text-[11px] text-mate-muted">
-        <div class="flex items-center justify-between">
-          <span class="font-semibold text-mate-ink">임팩트7 영어학원</span>
-          <span class="px-1.5 py-0.5 rounded-md bg-white/70 text-[10px] font-medium">OT v1.0</span>
-        </div>
-        <p class="mt-0.5 text-[10.5px]">02-2649-0509 · www.impact7.kr</p>
-      </div>
-    </aside>
-
-    <!-- Main Content Area -->
-    <main class="flex-1 min-w-0 p-4 sm:p-6 lg:p-8">
-      <!-- Top Workspace Header -->
-      <div class="no-print flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 sm:gap-4 mb-6">
-        <h2 id="workspace-title" class="text-xl sm:text-2xl font-extrabold text-mate-ink tracking-tight whitespace-nowrap">
-          OT 용 써머리노트
-        </h2>
-
-        <!-- Right-side Course Selector Radio Buttons & Action Buttons -->
-        <div id="workspace-actions" class="flex flex-wrap items-center justify-start sm:justify-end gap-2.5">
-          <div
-            role="radiogroup"
-            aria-label="OT 써머리노트 과정 선택"
-            class="inline-flex flex-wrap items-center gap-1.5 rounded-xl bg-white border border-mate-border px-2.5 py-1.5 shadow-2xs"
-          >
-            <label class="inline-flex items-center gap-1.5 cursor-pointer rounded-lg px-2.5 py-1 text-xs sm:text-sm font-bold text-mate-ink hover:bg-stone-100 transition select-none">
-              <input
-                type="radio"
-                name="ot_course_track"
-                value="elementary"
-                checked
-                onchange="selectTrack('elementary')"
-                class="accent-[#1B5E3A] w-3.5 h-3.5 cursor-pointer"
-              />
-              <span>초등,중등</span>
-            </label>
-            <label class="inline-flex items-center gap-1.5 cursor-pointer rounded-lg px-2.5 py-1 text-xs sm:text-sm font-bold text-mate-ink hover:bg-stone-100 transition select-none">
-              <input
-                type="radio"
-                name="ot_course_track"
-                value="prehigh"
-                onchange="selectTrack('prehigh')"
-                class="accent-[#1B5E3A] w-3.5 h-3.5 cursor-pointer"
-              />
-              <span>예비고</span>
-            </label>
-            <label class="inline-flex items-center gap-1.5 cursor-pointer rounded-lg px-2.5 py-1 text-xs sm:text-sm font-bold text-mate-ink hover:bg-stone-100 transition select-none">
-              <input
-                type="radio"
-                name="ot_course_track"
-                value="high"
-                onchange="selectTrack('high')"
-                class="accent-[#1B5E3A] w-3.5 h-3.5 cursor-pointer"
-              />
-              <span>고등</span>
-            </label>
-          </div>
-        </div>
-      </div>
-
-      <!-- Toast / Status Banner -->
-      <div
-        id="toast-banner"
-        class="no-print hidden mb-5 rounded-xl border border-mate-green/30 bg-mate-greenSoft px-4 py-2.5 text-xs sm:text-sm font-medium text-mate-greenDark flex items-center justify-between"
-      >
-        <span id="toast-message"></span>
-        <button type="button" onclick="hideToast()" class="text-mate-green hover:underline text-xs font-bold ml-4">닫기</button>
-      </div>
-
-      <!-- Placeholder View when a non-OT menu item is clicked -->
-      <section id="other-menu-view" class="no-print hidden">
-        <div class="rounded-2xl bg-white border border-mate-border p-6 sm:p-8 shadow-xs max-w-2xl">
-          <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-mate-accent/35 text-mate-ink text-xs font-bold mb-3">
-            행정업무 MATE 메뉴
-          </div>
-          <h3 id="other-menu-title" class="text-xl font-extrabold text-mate-ink mb-2"></h3>
-          <p class="text-sm text-mate-muted leading-relaxed mb-6">
-            원하시는 업무 메뉴로 언제든 전환할 수 있으며, <strong>OT 용 써머리노트</strong>에서 초중등·고등·예비고 요약노트를 작성하고 인쇄하실 수 있습니다.
-          </p>
-          <button
-            type="button"
-            onclick="selectSidebarMenu('ot_summary')"
-            class="inline-flex items-center gap-2 rounded-xl bg-mate-green hover:bg-mate-greenDark text-white text-sm font-bold px-5 py-2.5 shadow-sm transition"
-          >
-            <span>OT 용 써머리노트 바로가기</span>
-            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M13 7l5 5m0 0l-5 5m5-5H6" />
-            </svg>
-          </button>
-        </div>
-      </section>
-
-      <!-- Main OT Summary Note Workspace -->
-      <section id="ot-workspace-view">
-        <!-- Stacked Workspace: Editor Cards on Top, Live Preview & Print Below -->
-        <div class="space-y-6">
-          <!-- Input Form Column -->
-          <div id="editor-column" class="no-print space-y-5">
-            <!-- Dynamic Form Container -->
-            <div id="form-container" class="space-y-4"></div>
-          </div>
-
-          <!-- Live Preview Sheet Column (Below Editor Cards) -->
-          <div id="print-area-wrapper" class="w-full">
-            <div class="no-print flex flex-wrap items-center justify-between gap-3 mb-3 px-1">
-              <div class="flex items-center gap-2">
-                <span class="inline-block w-2.5 h-2.5 rounded-full bg-mate-green"></span>
-                <h3 class="text-sm sm:text-base font-extrabold text-mate-ink">미리보기</h3>
-                <span id="preview-track-caption" class="text-xs font-medium text-mate-muted"></span>
-              </div>
-            </div>
-
-            <!-- Printable Summary Note Sheet -->
-            <article id="ot-preview-sheet" class="ot-sheet rounded-2xl p-5 sm:p-7 max-w-4xl mx-auto">
-              <!-- Dynamically rendered preview sheet -->
-            </article>
-
-            <!-- Bottom Print Action Button -->
-            <div class="no-print mt-5 flex justify-center">
-              <button
-                type="button"
-                onclick="handlePrint()"
-                class="inline-flex items-center gap-2 rounded-xl bg-mate-green hover:bg-mate-greenDark text-white text-sm font-bold px-6 py-2.5 shadow-sm transition cursor-pointer"
-              >
-                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                  <path stroke-linecap="round" stroke-linejoin="round" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z" />
-                </svg>
-                <span>인쇄하기</span>
-              </button>
-            </div>
-          </div>
-        </div>
-      </section>
-    </main>
-  </div>
-
-  <script>
-    const SIDEBAR_ITEMS = [
-      { id: 'sms_generator', label: '입학문자 생성기', icon: 'mail', href: 'text.html' },
-      { id: 'refund_calc', label: '수강료 환불 계산기', icon: 'calc', href: 'refund.html' },
-      { id: 'book_inventory', label: '교재 재고 관리', icon: 'boxes', href: 'stock.html' },
-      { id: 'safe_cash', label: '금고 시재 관리', icon: 'coins', href: 'impactmoney.html' },
-      { id: 'school_roster', label: '학교별 인원 구성', icon: 'cap', href: 'schoolinfo.html' },
-      { id: 'ot_summary', label: 'OT용 써머리노트', icon: 'note', href: 'ot.html' },
-    ];
-
-    const DEFAULT_TRACK_DATA = {
-      elementary: {
-        id: 'elementary',
-        badge: '초중등',
-        pdfName: '템플릿_초중등.pdf',
-        title: 'OT 용 써머리노트 (초중등)',
-        personal: {
-          studentName: '박지후',
-          className: '1101',
-          classroom: '8강의실',
-          homeroom: 'EASTER',
-          classTime: '4:50',
-          day1Label: '월',
-          day2Label: '금',
-          timetable: {
-            p1Day1: '독해',
-            p1Day2: '독해',
-            p2Day1: '문법',
-            p2Day2: '문법',
-            p3Day1: '실전',
-            p3Day2: '실전',
-          },
-          teachers: {
-            reading: 'EASTER',
-            grammar: 'IRIS',
-            practical: 'SIERRA',
-          },
-        },
-        fixed: {
-          cutlines: [
-            { subject: '어휘', main: '-13', retest: '-7', reretest: '통과할때까지 계속' },
-            { subject: '숙어', main: '2개', retest: '0개', reretest: '통과할때까지 계속' },
-            { subject: '영작', main: '80 점', retest: '93점', reretest: '통과할때까지 계속' },
-          ],
-          baseStudy: [
-            {
-              category: '어휘',
-              content: '스펠링 암기',
-              range: '1 회차 -> DAY 1\n2 회차 -> DAY 1,2,\n3 회차 -> DAY 1,2,3',
-            },
-            {
-              category: '숙어',
-              content: '숙어 + 뜻 + 예문',
-              range: '하루에 한 페이지 씩',
-            },
-            {
-              category: '영작',
-              content: '영어 예문 공부',
-              range: '하루에 한 페이지 씩',
-            },
-          ],
-          listeningHomework: '학원 블로그에 접속 한 다음 서로이웃 설정 후 가능',
-          slogan: '내신등급이 바뀌고, 대학이름이 바뀌는 임팩트 영어학원',
-          blogUrl: 'www.impact7.kr',
-          academyInfo: '02-2649-0509 | 2단지초중관 || 2단지예비고관 || 2단지고등관 || 10단지관 |',
-        },
-      },
-
-      high: {
-        id: 'high',
-        badge: '고등',
-        pdfName: 'ot_고등.pdf',
-        title: 'OT 용 써머리노트 (고등)',
-        personal: {
-          studentName: '안준범',
-          className: 'HS103',
-          classroom: '9 강의실',
-          homeroom: 'EDWARD',
-          classTime: '5:20',
-          day1Label: '월',
-          day2Label: '금',
-          timetable: {
-            p1Day1: '빈칸',
-            p1Day2: '간접',
-            p2Day1: '모의고사',
-            p2Day2: '모의고사',
-            p3Day1: '모고풀이',
-            p3Day2: '모고풀이',
-          },
-          teachers: {
-            reading: 'EDWARD',
-            grammar: 'BILLY',
-            practical: 'JESSICA',
-          },
-          lastHomework: {
-            grammar: '기출로 어법완성 4회 끝까지 풀기',
-            practical: '실전어법 49-64풀기 [리뷰테스트 326회 31-40번 준비]',
-            reading: '고난도 독해 간접쓰기 43-56번까지 풀고 요약',
-          },
-        },
-        fixed: {
-          vocabCriteria: [
-            { level: 'HA', spec: '40단어 (커트라인 25개), 재시 컷', cut: '-13', synonym: '유의어 1개' },
-            { level: 'HX', spec: '40단어(커트라인 25개), 재시 컷', cut: '-13', synonym: '유의어 2개' },
-            { level: 'HS', spec: '60단어(커트라인 40개), 재시 컷', cut: '-20', synonym: '유의어 2개' },
-          ],
-          testTimes: [
-            '1부 - 5:10-5:30, 7:45-8:10',
-            '2부 - 7:10-7:45',
-          ],
-          rulesTitle: '■ 학원규정',
-          rules: [
-            '◎ 반성문 3장이면 자동 퇴원 처리되며, 3개월간 재입학이 되지 않습니다.',
-            '◎ 학원이 있는 층을 허락 없이 벗어나면 경고 없이 퇴원 처리 됩니다.\n(예 : 옥상을 출입하거나 다른층의 화장실을 가는 경우도 해당 됩니다.)',
-          ],
-          blogUrl: 'www.impact7.kr',
-        },
-      },
-
-      prehigh: {
-        id: 'prehigh',
-        badge: '예비고',
-        pdfName: 'ot_예비고.pdf',
-        title: 'OT 용 써머리노트 (예비고)',
-        personal: {
-          studentName: '김보미',
-          attendanceCode: '520869',
-          className: 'HT104',
-          classroom: '12강의실',
-          homeroom: 'SIERRA',
-          classTime: '7:10',
-          day1Label: '화',
-          day2Label: '목',
-          timetable: {
-            p1Day1: '빈칸추론',
-            p1Day2: '간접쓰기',
-            p1Day3: '실전',
-            p2Day1: '모의고사',
-            p2Day2: '실전어법',
-            p2Day3: '독해',
-            p3Day1: '문법',
-            p3Day2: '문법',
-            p3Day3: '-',
-          },
-          teachers: {
-            grammar: 'NAMI',
-            reading: 'IRIS',
-            practical: 'SIERRA',
-          },
-          lastHomework: {
-            grammar: '기출로 어법완성 4회 끝까지 풀기',
-            practical: '실전어법 49-64풀기 [리뷰테스트 326회 31-40번 준비]',
-            reading: '고난도 독해 간접쓰기 43-56번까지 풀고 요약',
-          },
-        },
-        fixed: {
-          cutlines: [
-            { subject: '어휘', main: '-25', retest: '-13', reretest: '통과할때까지 계속' },
-            { subject: '숙어', main: '2개', retest: '0개', reretest: '통과할때까지 계속' },
-            { subject: '영작', main: '80 점', retest: '93점', reretest: '통과할때까지 계속' },
-          ],
-          baseStudy: [
-            {
-              category: '어휘',
-              content: '영어 단어 뜻 + 유의어 철자',
-              range: '표제어 40개씩\n유의어 포함 총단어\n80~90개',
-            },
-            {
-              category: '숙어',
-              content: '숙어 + 뜻 + 예문',
-              range: '하루에 한 페이지 씩',
-            },
-            {
-              category: '영작',
-              content: '영어 예문 공부',
-              range: '하루에 한 페이지 씩',
-            },
-          ],
-          listeningHomework: '학원 블로그에 접속 한 다음 서로이웃 설정 후 가능',
-          rulesTitle: '■ 학원규정',
-          rules: [
-            '◎ 반성문 3장이면 자동 퇴원 처리되며, 3개월간 재입학이 되지 않습니다.',
-            '◎ 학원이 있는 층을 허락 없이 벗어나면 경고 없이 퇴원 처리 됩니다.\n(예 : 옥상을 출입하거나 다른층의 화장실을 가는 경우도 해당 됩니다.)',
-          ],
-          blogUrl: 'www.impact7.kr',
-        },
-      },
-    };
-
-    function cloneData(obj) {
-      return JSON.parse(JSON.stringify(obj));
-    }
-
-    const state = {
-      activeSidebarId: 'ot_summary',
-      activeTrack: 'elementary',
-      tracks: {
-        elementary: cloneData(DEFAULT_TRACK_DATA.elementary),
-        high: cloneData(DEFAULT_TRACK_DATA.high),
-        prehigh: cloneData(DEFAULT_TRACK_DATA.prehigh),
-      },
-    };
-
-    function escapeHtml(str) {
-      if (str === null || str === undefined) return '';
-      return String(str)
-        .replace(/&/g, '&amp;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;')
-        .replace(/"/g, '&quot;')
-        .replace(/'/g, '&#039;');
-    }
-
-    function nl2br(str) {
-      return escapeHtml(str).replace(/\n/g, '<br />');
-    }
-
-    function renderQrMatrixSvg(seedText) {
-      const size = 21;
-      let hash = 2166136261;
-      for (let i = 0; i < seedText.length; i++) {
-        hash ^= seedText.charCodeAt(i);
-        hash = Math.imul(hash, 16777619);
-      }
-
-      const isFinder = (r, c) =>
-        (r < 7 && c < 7) || (r < 7 && c >= size - 7) || (r >= size - 7 && c < 7);
-
-      const finderFill = (r, c) => {
-        const lr = r >= size - 7 ? r - (size - 7) : r;
-        const lc = c >= size - 7 ? c - (size - 7) : c;
-        if (lr === 0 || lr === 6 || lc === 0 || lc === 6) return true;
-        if (lr >= 2 && lr <= 4 && lc >= 2 && lc <= 4) return true;
-        return false;
-      };
-
-      let rects = '';
-      for (let r = 0; r < size; r++) {
-        for (let c = 0; c < size; c++) {
-          let dark = false;
-          if (isFinder(r, c)) {
-            dark = finderFill(r, c);
-          } else {
-            const mix = (hash ^ (r * 73856093) ^ (c * 19349663) ^ ((r + c) * 83492791)) >>> 0;
-            dark = (mix % 100) < 47;
-          }
-          if (dark) {
-            rects += `<rect x="${c}" y="${r}" width="1" height="1" fill="#111827" />`;
-          }
+(function () {
+    // CSS 삽입
+    const style = document.createElement('style');
+    style.textContent = `
+        body {
+            margin: 0;
+            padding: 0;
+            display: flex;
         }
-      }
 
-      return `
-        <svg viewBox="0 0 ${size} ${size}" class="w-20 h-20 sm:w-24 sm:h-24 bg-white p-1 border border-gray-300 rounded-md" aria-hidden="true">
-          ${rects}
-        </svg>
-      `;
-    }
+        .sidebar {
+            width: 220px;
+            min-width: 220px;
+            min-height: 100vh;
+            background-color: #D6D2C8;
+            display: flex;
+            flex-direction: column;
+            padding: 0;
+            box-sizing: border-box;
+            position: sticky;
+            top: 0;
+            height: 100vh;
+            flex-shrink: 0;
+        }
 
-    function renderListeningGuideBlock(blogUrl, rulesData) {
-      const safeBlogUrl = escapeHtml(blogUrl || 'www.impact7.kr');
-      const rules = rulesData && Array.isArray(rulesData.rules) ? rulesData.rules : [];
-      const rulesTitle = (rulesData && rulesData.rulesTitle) || '■ 학원규정';
+        .sidebar-logo {
+            padding: 28px 20px 20px 20px;
+            letter-spacing: -0.3px;
+            border-bottom: 1px solid rgba(0,0,0,0.1);
+            line-height: 1.4;
+        }
 
-      const rulesHtml = rules.length
-        ? `
-          <div class="mt-3 pt-2.5 border-t border-gray-200 text-left">
-            <div class="text-xs font-extrabold text-gray-900 mb-1">${escapeHtml(rulesTitle)}</div>
-            <div class="space-y-1 text-[11px] font-bold text-gray-900 leading-snug">
-              ${rules.map((r) => `<p>${nl2br(r)}</p>`).join('')}
-            </div>
-          </div>
-        `
-        : '';
+        .sidebar-logo-sub {
+            font-size: 11px;
+            font-weight: 600;
+            color: #1B1B1B;
+            letter-spacing: 0.5px;
+            margin-bottom: 2px;
+        }
 
-      return `
-        <div class="mt-2 rounded-xl border border-gray-300 bg-white p-2.5 sm:p-3">
-          <div class="grid grid-cols-1 md:grid-cols-12 gap-3 items-center">
-            <div class="md:col-span-5 flex justify-center">
-              <div class="w-40 rounded-xl overflow-hidden border border-gray-300 shadow-2xs bg-white text-left select-none">
-                <div class="bg-[#7A1419] px-2 py-1.5 text-center border-b border-[#D4AF37]/60">
-                  <div class="text-[7px] font-bold text-[#F3D27A] leading-tight">· · · 내신등급이 바뀌고, 대학이름이 바뀌는 · · ·</div>
-                  <div class="mt-0.5 flex items-baseline justify-center gap-0.5 leading-none">
-                    <span class="text-xs font-black text-white">임팩트</span>
-                    <span class="text-sm font-black text-[#EAB308]">7</span>
-                    <span class="text-[11px] font-extrabold text-white">영어학원</span>
-                  </div>
-                </div>
-                <div class="bg-[#0F2416] px-2 pt-1.5 pb-2 text-center text-white">
-                  <div class="text-[7px] text-gray-300">오늘 86 · 전체 163,470</div>
-                  <div class="text-[11px] font-extrabold mt-0.5">임팩트7 영어학원</div>
-                  <div class="my-1 flex justify-center">
-                    <div class="w-7 h-7 rounded-full bg-white text-[#0F2416] border border-gray-300 flex items-center justify-center text-[7.5px] font-black">
-                      임팩트
-                    </div>
-                  </div>
-                  <div class="mt-1.5 flex items-center justify-between gap-1 text-[7px] text-gray-200">
-                    <span class="flex-1 py-0.5 rounded bg-white/15 font-semibold text-center">서로이웃</span>
-                    <span class="px-1 py-0.5 rounded bg-white/10">≡</span>
-                    <span class="px-1 py-0.5 rounded bg-white/10">💬</span>
-                  </div>
-                </div>
-                <div class="bg-[#16A34A] px-2 py-1 flex items-center justify-between text-[7.5px] font-bold text-white">
-                  <span>블로그 주인과 바로 대화</span>
-                  <span class="bg-white/20 px-1 py-0.5 rounded text-[6.5px]">톡톡</span>
-                </div>
-                <div class="px-2 py-1.5 bg-white text-[6.8px] text-gray-600 leading-snug">
-                  02-2649-0509 | 2단지초중관 || 2단지예비고관 || 2단지고등관 || 10단지관
-                </div>
-              </div>
-            </div>
+        .sidebar-logo-main {
+            font-size: 18px;
+            font-weight: 800;
+            color: #1B6B45;
+            letter-spacing: -0.5px;
+        }
 
-            <div class="md:col-span-7 flex flex-col justify-center">
-              <div class="grid grid-cols-2 gap-3 items-start text-center">
-                <div class="flex flex-col items-center">
-                  <div class="text-xs font-extrabold text-gray-900">블로그 바로가기</div>
-                  <div class="text-[10.5px] font-semibold text-gray-700 mb-1">${safeBlogUrl}</div>
-                  ${renderQrMatrixSvg('https://' + safeBlogUrl)}
-                </div>
-                <div class="flex flex-col items-center">
-                  <div class="text-xs font-extrabold text-gray-900">OT 영상보기</div>
-                  <div class="text-[10.5px] font-semibold text-gray-700 mb-1">&nbsp;</div>
-                  ${renderQrMatrixSvg('https://' + safeBlogUrl + '/ot-video')}
-                </div>
-              </div>
-              ${rulesHtml}
-            </div>
-          </div>
+        .sidebar-menu {
+            display: flex;
+            flex-direction: column;
+            padding: 16px 12px;
+            gap: 4px;
+        }
+
+        .sidebar-menu-item {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 11px 14px;
+            border-radius: 10px;
+            font-size: 13.5px;
+            font-weight: 600;
+            color: rgba(0,0,0,0.5);
+            cursor: pointer;
+            transition: background-color 0.18s, color 0.18s;
+            user-select: none;
+        }
+
+        .sidebar-menu-item:hover {
+            background-color: rgba(0,0,0,0.07);
+            color: #2C2C2C;
+        }
+
+        .sidebar-menu-item.active {
+            background-color: #D4BC96;
+            color: #1B1B1B;
+            font-weight: 700;
+        }
+
+        .sidebar-menu-item i {
+            width: 18px;
+            text-align: center;
+            font-size: 13px;
+        }
+
+        .content-area {
+            flex: 1;
+            overflow-y: auto;
+            min-height: 100vh;
+            background-color: #EDEAE3;
+            min-width: 0;
+        }
+    `;
+    document.head.appendChild(style);
+
+    // 사이드바 HTML 삽입
+    const sidebar = document.createElement('div');
+    sidebar.className = 'sidebar';
+    sidebar.innerHTML = `
+        <div class="sidebar-logo">
+            <div class="sidebar-logo-sub">IMPACT7</div>
+            <div class="sidebar-logo-main">행정업무 MATE</div>
         </div>
-      `;
-    }
-
-    function showToast(msg) {
-      const banner = document.getElementById('toast-banner');
-      const textEl = document.getElementById('toast-message');
-      textEl.textContent = msg;
-      banner.classList.remove('hidden');
-    }
-
-    function hideToast() {
-      document.getElementById('toast-banner').classList.add('hidden');
-    }
-
-    function toggleMobileMenu(forceOpen) {
-      const sidebar = document.getElementById('sidebar');
-      const backdrop = document.getElementById('sidebar-backdrop');
-      const isClosed = sidebar.classList.contains('-translate-x-full');
-      const shouldOpen = typeof forceOpen === 'boolean' ? forceOpen : isClosed;
-
-      if (shouldOpen) {
-        sidebar.classList.remove('-translate-x-full');
-        backdrop.classList.remove('hidden');
-      } else {
-        sidebar.classList.add('-translate-x-full');
-        backdrop.classList.add('hidden');
-      }
-    }
-
-    function getSidebarIcon(iconName, isActive) {
-      const cls = `w-4 h-4 shrink-0 ${isActive ? 'text-mate-ink' : 'text-mate-ink/75'}`;
-      switch (iconName) {
-        case 'mail':
-          return `<svg class="${cls}" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"/></svg>`;
-        case 'calc':
-          return `<svg class="${cls}" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 7h6m0 10v-3m-3 3h.01M9 17h.01M9 14h.01M12 14h.01M15 11h.01M12 11h.01M9 11h.01M7 21h10a2 2 0 002-2V5a2 2 0 00-2-2H7a2 2 0 00-2 2v14a2 2 0 002 2z"/></svg>`;
-        case 'boxes':
-          return `<svg class="${cls}" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"/></svg>`;
-        case 'coins':
-          return `<svg class="${cls}" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>`;
-        case 'cap':
-          return `<svg class="${cls}" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 14l9-5-9-5-9 5 9 5zm0 0l6.16-3.422a12.083 12.083 0 01.665 6.479A11.952 11.952 0 0012 20.055a11.952 11.952 0 00-6.824-2.998 12.078 12.078 0 01.665-6.479L12 14zm-4 6v-7.5l4-2.222"/></svg>`;
-        case 'note':
-        default:
-          return `<svg class="${cls}" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>`;
-      }
-    }
-
-    function renderSidebar() {
-      const navEl = document.getElementById('sidebar-nav');
-      const currentPath = window.location.pathname || '';
-      navEl.innerHTML = SIDEBAR_ITEMS.map((item) => {
-        const isPathMatch = item.href && currentPath.includes(item.href);
-        const isSelected = isPathMatch || state.activeSidebarId === item.id;
-        const activeClasses = isSelected
-          ? 'bg-mate-accent text-mate-ink font-bold shadow-2xs'
-          : 'text-mate-ink/85 hover:bg-mate-sidebarHover font-medium';
-
-        return `
-          <button
-            type="button"
-            onclick="selectSidebarMenu('${item.id}')"
-            class="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-[13.5px] transition text-left ${activeClasses}"
-          >
-            ${getSidebarIcon(item.icon, isSelected)}
-            <span class="truncate">${escapeHtml(item.label)}</span>
-          </button>
-        `;
-      }).join('');
-    }
-
-    function selectSidebarMenu(menuId) {
-      const clickedItem = SIDEBAR_ITEMS.find((i) => i.id === menuId);
-      const currentPath = window.location.pathname || '';
-
-      if (clickedItem && clickedItem.href && !currentPath.endsWith(clickedItem.href) && menuId !== 'ot_summary') {
-        window.location.href = clickedItem.href;
-        return;
-      }
-
-      if (menuId === 'ot_summary' && clickedItem && clickedItem.href && !currentPath.includes(clickedItem.href) && document.getElementById('ot-workspace-view') === null) {
-        window.location.href = clickedItem.href;
-        return;
-      }
-
-      state.activeSidebarId = menuId;
-      renderSidebar();
-      toggleMobileMenu(false);
-
-      const otView = document.getElementById('ot-workspace-view');
-      const otherView = document.getElementById('other-menu-view');
-      const titleEl = document.getElementById('workspace-title');
-      const actionsEl = document.getElementById('workspace-actions');
-
-      if (menuId === 'ot_summary') {
-        otView.classList.remove('hidden');
-        otherView.classList.add('hidden');
-        actionsEl.classList.remove('hidden');
-        titleEl.textContent = 'OT용 써머리노트';
-      } else {
-        otView.classList.add('hidden');
-        otherView.classList.remove('hidden');
-        actionsEl.classList.add('hidden');
-        titleEl.textContent = clickedItem ? clickedItem.label : '행정업무 MATE';
-        document.getElementById('other-menu-title').textContent = clickedItem ? clickedItem.label : '';
-      }
-    }
-
-    function selectTrack(trackId) {
-      if (!state.tracks[trackId]) return;
-      state.activeTrack = trackId;
-      syncCourseRadios();
-      renderEditorForm();
-      renderPreviewSheet();
-    }
-
-    function syncCourseRadios() {
-      const radios = document.querySelectorAll('input[name="ot_course_track"]');
-      radios.forEach((radio) => {
-        radio.checked = radio.value === state.activeTrack;
-      });
-    }
-
-    function updateField(path, value) {
-      const track = state.tracks[state.activeTrack];
-      const parts = path.split('.');
-      let target = track;
-      for (let i = 0; i < parts.length - 1; i++) {
-        if (!target[parts[i]]) target[parts[i]] = {};
-        target = target[parts[i]];
-      }
-      target[parts[parts.length - 1]] = value;
-      renderPreviewSheet();
-    }
-
-    function renderEditorForm() {
-      const track = state.tracks[state.activeTrack];
-      const p = track.personal || {};
-      const t = p.timetable || {};
-      const tc = p.teachers || {};
-      const container = document.getElementById('form-container');
-
-      const extraPersonalFields =
-        state.activeTrack === 'prehigh'
-          ? `
-            <div>
-              <label class="block text-xs font-bold text-mate-muted mb-1">출결번호</label>
-              <input type="text" value="${escapeHtml(p.attendanceCode || '')}" oninput="updateField('personal.attendanceCode', this.value)" class="w-full rounded-lg border border-mate-border px-3 py-1.5 text-sm bg-white" />
+        <div class="sidebar-menu">
+            <div class="sidebar-menu-item" id="menu-admission" onclick="window.location.href='text.html'">
+                <i class="fas fa-envelope-open-text"></i> 입학문자 생성기
             </div>
-          `
-          : '';
-
-      const day3Header =
-        state.activeTrack === 'prehigh'
-          ? `<th class="border border-mate-border px-2 py-1.5 bg-stone-50 text-xs font-bold">3일차</th>`
-          : '';
-
-      const day3Row = (p1, p2, p3) =>
-        state.activeTrack === 'prehigh'
-          ? `
-            <td class="border border-mate-border p-1"><input type="text" value="${escapeHtml(t[p1] || '')}" oninput="updateField('personal.timetable.${p1}', this.value)" class="w-full rounded border border-stone-200 px-2 py-1 text-xs text-center" /></td>
-            <td class="border border-mate-border p-1"><input type="text" value="${escapeHtml(t[p2] || '')}" oninput="updateField('personal.timetable.${p2}', this.value)" class="w-full rounded border border-stone-200 px-2 py-1 text-xs text-center" /></td>
-            <td class="border border-mate-border p-1"><input type="text" value="${escapeHtml(t[p3] || '')}" oninput="updateField('personal.timetable.${p3}', this.value)" class="w-full rounded border border-stone-200 px-2 py-1 text-xs text-center" /></td>
-          `
-          : `
-            <td class="border border-mate-border p-1"><input type="text" value="${escapeHtml(t[p1] || '')}" oninput="updateField('personal.timetable.${p1}', this.value)" class="w-full rounded border border-stone-200 px-2 py-1 text-xs text-center" /></td>
-            <td class="border border-mate-border p-1"><input type="text" value="${escapeHtml(t[p2] || '')}" oninput="updateField('personal.timetable.${p2}', this.value)" class="w-full rounded border border-stone-200 px-2 py-1 text-xs text-center" /></td>
-          `;
-
-      container.innerHTML = `
-        <div class="rounded-2xl bg-white border border-mate-border p-4 sm:p-5 shadow-2xs">
-          <div class="flex items-center justify-between mb-3">
-            <h4 class="text-sm font-extrabold text-mate-ink">기본 정보 및 시간표 입력 (${escapeHtml(track.badge)})</h4>
-            <button type="button" onclick="resetCurrentTrack()" class="text-xs font-bold text-mate-green hover:underline">기본값 초기화</button>
-          </div>
-
-          <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 mb-4">
-            <div>
-              <label class="block text-xs font-bold text-mate-muted mb-1">학생명</label>
-              <input type="text" value="${escapeHtml(p.studentName || '')}" oninput="updateField('personal.studentName', this.value)" class="w-full rounded-lg border border-mate-border px-3 py-1.5 text-sm bg-white" />
+            <div class="sidebar-menu-item" id="menu-refund" onclick="window.location.href='refund.html'">
+                <i class="fas fa-calculator"></i> 수강료 환불 계산기
             </div>
-            ${extraPersonalFields}
-            <div>
-              <label class="block text-xs font-bold text-mate-muted mb-1">반명</label>
-              <input type="text" value="${escapeHtml(p.className || '')}" oninput="updateField('personal.className', this.value)" class="w-full rounded-lg border border-mate-border px-3 py-1.5 text-sm bg-white" />
+            <div class="sidebar-menu-item" id="menu-inventory" onclick="window.location.href='stock.html'">
+                <i class="fas fa-boxes-stacked"></i> 교재 재고 관리
             </div>
-            <div>
-              <label class="block text-xs font-bold text-mate-muted mb-1">강의실</label>
-              <input type="text" value="${escapeHtml(p.classroom || '')}" oninput="updateField('personal.classroom', this.value)" class="w-full rounded-lg border border-mate-border px-3 py-1.5 text-sm bg-white" />
+            <div class="sidebar-menu-item" id="menu-coming3" onclick="window.location.href='impactmoney.html'">
+                <i class="fas fa-coins"></i> 금고 시재 관리
             </div>
-            <div>
-              <label class="block text-xs font-bold text-mate-muted mb-1">담임선생님</label>
-              <input type="text" value="${escapeHtml(p.homeroom || '')}" oninput="updateField('personal.homeroom', this.value)" class="w-full rounded-lg border border-mate-border px-3 py-1.5 text-sm bg-white" />
+            <div class="sidebar-menu-item" id="menu-school" onclick="window.location.href='schoolinfo.html'">
+                <i class="fas fa-user-graduate"></i> 학교별 인원 구성
             </div>
-            <div>
-              <label class="block text-xs font-bold text-mate-muted mb-1">수업시간</label>
-              <input type="text" value="${escapeHtml(p.classTime || '')}" oninput="updateField('personal.classTime', this.value)" class="w-full rounded-lg border border-mate-border px-3 py-1.5 text-sm bg-white" />
-            </div>
-          </div>
-
-          <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
-            <div class="lg:col-span-8 overflow-x-auto">
-              <table class="w-full border-collapse text-xs">
-                <thead>
-                  <tr>
-                    <th class="border border-mate-border px-2 py-1.5 bg-stone-50 font-bold">교시</th>
-                    <th class="border border-mate-border px-2 py-1.5 bg-stone-50 font-bold">1일차 (${escapeHtml(p.day1Label || '월')})</th>
-                    <th class="border border-mate-border px-2 py-1.5 bg-stone-50 font-bold">2일차 (${escapeHtml(p.day2Label || '금')})</th>
-                    ${day3Header}
-                  </tr>
-                </thead>
-                <tbody>
-                  <tr>
-                    <td class="border border-mate-border px-2 py-1 font-bold text-center bg-stone-50/60">1교시</td>
-                    ${day3Row('p1Day1', 'p1Day2', 'p1Day3')}
-                  </tr>
-                  <tr>
-                    <td class="border border-mate-border px-2 py-1 font-bold text-center bg-stone-50/60">2교시</td>
-                    ${day3Row('p2Day1', 'p2Day2', 'p2Day3')}
-                  </tr>
-                  <tr>
-                    <td class="border border-mate-border px-2 py-1 font-bold text-center bg-stone-50/60">3교시</td>
-                    ${day3Row('p3Day1', 'p3Day2', 'p3Day3')}
-                  </tr>
-                </tbody>
-              </table>
-            </div>
-
-            <div class="lg:col-span-4 grid grid-cols-1 gap-2">
-              <div class="flex items-center gap-2">
-                <span class="w-16 text-xs font-bold text-mate-muted shrink-0">독해</span>
-                <input type="text" value="${escapeHtml(tc.reading || '')}" oninput="updateField('personal.teachers.reading', this.value)" class="flex-1 rounded-lg border border-mate-border px-2.5 py-1 text-xs" />
-              </div>
-              <div class="flex items-center gap-2">
-                <span class="w-16 text-xs font-bold text-mate-muted shrink-0">문법</span>
-                <input type="text" value="${escapeHtml(tc.grammar || '')}" oninput="updateField('personal.teachers.grammar', this.value)" class="flex-1 rounded-lg border border-mate-border px-2.5 py-1 text-xs" />
-              </div>
-              <div class="flex items-center gap-2">
-                <span class="w-16 text-xs font-bold text-mate-muted shrink-0">실전</span>
-                <input type="text" value="${escapeHtml(tc.practical || '')}" oninput="updateField('personal.teachers.practical', this.value)" class="flex-1 rounded-lg border border-mate-border px-2.5 py-1 text-xs" />
-              </div>
-            </div>
-          </div>
         </div>
-      `;
+    `;
+
+    // 현재 페이지 메뉴 active 표시
+    const path = window.location.pathname;
+    if (path.includes('text.html')) {
+        sidebar.querySelector('#menu-admission').classList.add('active');
+    } else if (path.includes('refund.html')) {
+        sidebar.querySelector('#menu-refund').classList.add('active');
+    } else if (path.includes('stock.html')) {
+        sidebar.querySelector('#menu-inventory').classList.add('active');
+    } else if (path.includes('impactmoney.html')) {
+        sidebar.querySelector('#menu-coming3').classList.add('active');
+    } else if (path.includes('schoolinfo.html')) {
+        sidebar.querySelector('#menu-school').classList.add('active');
     }
 
-    function resetCurrentTrack() {
-      const id = state.activeTrack;
-      state.tracks[id] = cloneData(DEFAULT_TRACK_DATA[id]);
-      renderEditorForm();
-      renderPreviewSheet();
-      showToast(`${DEFAULT_TRACK_DATA[id].badge} 데이터가 기본값으로 초기화되었습니다.`);
-    }
+    // body 첫 번째 자식으로 사이드바 삽입
+    document.addEventListener('DOMContentLoaded', function () {
+        document.body.insertBefore(sidebar, document.body.firstChild);
 
-    function renderPreviewSheet() {
-      const track = state.tracks[state.activeTrack];
-      const p = track.personal || {};
-      const t = p.timetable || {};
-      const tc = p.teachers || {};
-      const f = track.fixed || {};
+        const contentArea = document.createElement('div');
+        contentArea.className = 'content-area';
+        contentArea.style.padding = '0';
 
-      const captionEl = document.getElementById('preview-track-caption');
-      if (captionEl) {
-        captionEl.textContent = `${track.title} · A4 한 페이지 인쇄 최적화`;
-      }
-
-      const isPrehigh = state.activeTrack === 'prehigh';
-      const isHigh = state.activeTrack === 'high';
-
-      const timetableCols = isPrehigh
-        ? `
-          <th class="w-16 text-center">교시</th>
-          <th class="text-center">1일차 (${escapeHtml(p.day1Label || '화')})</th>
-          <th class="text-center">2일차 (${escapeHtml(p.day2Label || '목')})</th>
-          <th class="text-center">3일차</th>
-        `
-        : `
-          <th class="w-16 text-center">교시</th>
-          <th class="text-center">1일차 (${escapeHtml(p.day1Label || '월')})</th>
-          <th class="text-center">2일차 (${escapeHtml(p.day2Label || '금')})</th>
-        `;
-
-      const timetableRows = isPrehigh
-        ? `
-          <tr><td class="text-center font-bold bg-gray-50">1교시</td><td class="text-center">${escapeHtml(t.p1Day1 || '')}</td><td class="text-center">${escapeHtml(t.p1Day2 || '')}</td><td class="text-center">${escapeHtml(t.p1Day3 || '')}</td></tr>
-          <tr><td class="text-center font-bold bg-gray-50">2교시</td><td class="text-center">${escapeHtml(t.p2Day1 || '')}</td><td class="text-center">${escapeHtml(t.p2Day2 || '')}</td><td class="text-center">${escapeHtml(t.p2Day3 || '')}</td></tr>
-          <tr><td class="text-center font-bold bg-gray-50">3교시</td><td class="text-center">${escapeHtml(t.p3Day1 || '')}</td><td class="text-center">${escapeHtml(t.p3Day2 || '')}</td><td class="text-center">${escapeHtml(t.p3Day3 || '')}</td></tr>
-        `
-        : `
-          <tr><td class="text-center font-bold bg-gray-50">1교시</td><td class="text-center">${escapeHtml(t.p1Day1 || '')}</td><td class="text-center">${escapeHtml(t.p1Day2 || '')}</td></tr>
-          <tr><td class="text-center font-bold bg-gray-50">2교시</td><td class="text-center">${escapeHtml(t.p2Day1 || '')}</td><td class="text-center">${escapeHtml(t.p2Day2 || '')}</td></tr>
-          <tr><td class="text-center font-bold bg-gray-50">3교시</td><td class="text-center">${escapeHtml(t.p3Day1 || '')}</td><td class="text-center">${escapeHtml(t.p3Day2 || '')}</td></tr>
-        `;
-
-      const criteriaSection = isHigh
-        ? `
-          <div class="mt-3">
-            <div class="text-xs font-extrabold text-gray-900 mb-1">■ 어휘 통과 기준 및 테스트 시간</div>
-            <table class="ot-table">
-              <thead>
-                <tr>
-                  <th class="text-center w-16">레벨</th>
-                  <th>시험 기준</th>
-                  <th class="text-center w-20">재시 컷</th>
-                  <th class="text-center w-24">유의어</th>
-                </tr>
-              </thead>
-              <tbody>
-                ${(f.vocabCriteria || [])
-                  .map(
-                    (row) => `
-                  <tr>
-                    <td class="text-center font-bold">${escapeHtml(row.level)}</td>
-                    <td>${escapeHtml(row.spec)}</td>
-                    <td class="text-center">${escapeHtml(row.cut)}</td>
-                    <td class="text-center">${escapeHtml(row.synonym)}</td>
-                  </tr>
-                `
-                  )
-                  .join('')}
-              </tbody>
-            </table>
-            <div class="mt-1.5 text-[11px] font-semibold text-gray-800">
-              ${(f.testTimes || []).map((line) => `<span class="mr-4">${escapeHtml(line)}</span>`).join('')}
-            </div>
-          </div>
-        `
-        : `
-          <div class="mt-3 grid grid-cols-1 md:grid-cols-12 gap-3">
-            <div class="md:col-span-5">
-              <div class="text-xs font-extrabold text-gray-900 mb-1">■ 커트라인 기준</div>
-              <table class="ot-table">
-                <thead>
-                  <tr>
-                    <th class="text-center">구분</th>
-                    <th class="text-center">본시</th>
-                    <th class="text-center">재시</th>
-                    <th class="text-center">재재시</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  ${(f.cutlines || [])
-                    .map(
-                      (c) => `
-                    <tr>
-                      <td class="text-center font-bold">${escapeHtml(c.subject)}</td>
-                      <td class="text-center">${escapeHtml(c.main)}</td>
-                      <td class="text-center">${escapeHtml(c.retest)}</td>
-                      <td class="text-center">${escapeHtml(c.reretest)}</td>
-                    </tr>
-                  `
-                    )
-                    .join('')}
-                </tbody>
-              </table>
-            </div>
-            <div class="md:col-span-7">
-              <div class="text-xs font-extrabold text-gray-900 mb-1">■ 기본 학습 안내</div>
-              <table class="ot-table">
-                <thead>
-                  <tr>
-                    <th class="text-center w-16">영역</th>
-                    <th>학습 내용</th>
-                    <th>학습 범위</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  ${(f.baseStudy || [])
-                    .map(
-                      (b) => `
-                    <tr>
-                      <td class="text-center font-bold">${escapeHtml(b.category)}</td>
-                      <td>${escapeHtml(b.content)}</td>
-                      <td>${nl2br(b.range)}</td>
-                    </tr>
-                  `
-                    )
-                    .join('')}
-                </tbody>
-              </table>
-            </div>
-          </div>
-          <div class="mt-2 rounded-lg border border-gray-300 bg-gray-50 px-3 py-1.5 text-xs">
-            <span class="font-extrabold text-gray-900 mr-2">■ 듣기 숙제:</span>
-            <span class="font-semibold text-gray-800">${escapeHtml(f.listeningHomework || '')}</span>
-          </div>
-        `;
-
-      const bottomGuide = isHigh
-        ? `
-          <div class="mt-2.5 pt-2 border-t border-gray-200 text-xs font-bold text-gray-900">
-            <div class="mb-1">${escapeHtml(f.rulesTitle || '■ 학원규정')}</div>
-            <div class="space-y-1 text-[11px] leading-snug">
-              ${(f.rules || []).map((r) => `<p>${nl2br(r)}</p>`).join('')}
-            </div>
-          </div>
-        `
-        : renderListeningGuideBlock(f.blogUrl, f);
-
-      document.getElementById('ot-preview-sheet').innerHTML = `
-        <div class="flex items-center justify-between border-b-2 border-gray-800 pb-2 mb-3">
-          <div>
-            <span class="inline-block px-2 py-0.5 text-[10px] font-extrabold rounded bg-gray-900 text-white mr-1.5">${escapeHtml(track.badge)}</span>
-            <span class="text-base sm:text-lg font-black tracking-tight text-gray-900">${escapeHtml(track.title)}</span>
-          </div>
-          <div class="text-xs font-bold text-gray-700">임팩트7 영어학원</div>
-        </div>
-
-        <table class="ot-table mb-3">
-          <tbody>
-            <tr>
-              <th class="w-20 text-center">학생명</th>
-              <td class="font-bold">${escapeHtml(p.studentName || '')}</td>
-              <th class="w-20 text-center">반명</th>
-              <td class="font-bold">${escapeHtml(p.className || '')}</td>
-              <th class="w-20 text-center">강의실</th>
-              <td>${escapeHtml(p.classroom || '')}</td>
-            </tr>
-            <tr>
-              <th class="text-center">담임</th>
-              <td>${escapeHtml(p.homeroom || '')}</td>
-              <th class="text-center">수업시간</th>
-              <td>${escapeHtml(p.classTime || '')}</td>
-              <th class="text-center">${isPrehigh ? '출결번호' : '과정'}</th>
-              <td>${isPrehigh ? escapeHtml(p.attendanceCode || '') : escapeHtml(track.badge)}</td>
-            </tr>
-          </tbody>
-        </table>
-
-        <div class="grid grid-cols-1 md:grid-cols-12 gap-3">
-          <div class="md:col-span-8">
-            <div class="text-xs font-extrabold text-gray-900 mb-1">■ 수업 시간표</div>
-            <table class="ot-table">
-              <thead>
-                <tr>${timetableCols}</tr>
-              </thead>
-              <tbody>
-                ${timetableRows}
-              </tbody>
-            </table>
-          </div>
-          <div class="md:col-span-4">
-            <div class="text-xs font-extrabold text-gray-900 mb-1">■ 영역별 담당 선생님</div>
-            <table class="ot-table">
-              <tbody>
-                <tr><th class="w-20 text-center">독해</th><td class="text-center font-bold">${escapeHtml(tc.reading || '')}</td></tr>
-                <tr><th class="text-center">문법</th><td class="text-center font-bold">${escapeHtml(tc.grammar || '')}</td></tr>
-                <tr><th class="text-center">실전</th><td class="text-center font-bold">${escapeHtml(tc.practical || '')}</td></tr>
-              </tbody>
-            </table>
-          </div>
-        </div>
-
-        ${criteriaSection}
-        ${bottomGuide}
-      `;
-    }
-
-    function fitSheetToSinglePage() {
-      const sheet = document.getElementById('ot-preview-sheet');
-      if (!sheet) return;
-
-      sheet.style.transform = '';
-      sheet.style.transformOrigin = '';
-      sheet.style.width = '';
-
-      // A4 portrait height (297mm) minus top/bottom print margins (16mm) ≈ 1062px at 96dpi
-      const maxPrintableHeight = 1045;
-      const rect = sheet.getBoundingClientRect();
-      const currentHeight = sheet.scrollHeight || rect.height;
-
-      if (currentHeight > maxPrintableHeight) {
-        const scale = Math.max(0.65, Number((maxPrintableHeight / currentHeight).toFixed(3)));
-        sheet.style.transformOrigin = 'top left';
-        sheet.style.transform = `scale(${scale})`;
-        sheet.style.width = `${(100 / scale).toFixed(2)}%`;
-      }
-    }
-
-    function resetSheetScale() {
-      const sheet = document.getElementById('ot-preview-sheet');
-      if (!sheet) return;
-      sheet.style.transform = '';
-      sheet.style.transformOrigin = '';
-      sheet.style.width = '';
-    }
-
-    function handlePrint() {
-      fitSheetToSinglePage();
-      setTimeout(() => {
-        window.print();
-        setTimeout(resetSheetScale, 300);
-      }, 60);
-    }
-
-    window.addEventListener('beforeprint', fitSheetToSinglePage);
-    window.addEventListener('afterprint', resetSheetScale);
-
-    document.addEventListener('DOMContentLoaded', () => {
-      renderSidebar();
-      syncCourseRadios();
-      renderEditorForm();
-      renderPreviewSheet();
+        while (document.body.children.length > 1) {
+            contentArea.appendChild(document.body.children[1]);
+        }
+        document.body.appendChild(contentArea);
     });
-  </script>
-</body>
-</html>
+})();
