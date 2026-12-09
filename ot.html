@@ -146,6 +146,29 @@
       page-break-after: avoid !important;
       margin-bottom: 0 !important;
     }
+        /* ===== 인쇄 시 높이 강제 축소 설정 ===== */
+    html.print-mode #app,
+    html.print-mode main,
+    html.print-mode #print-area-wrapper,
+    html.print-mode #ot-workspace-view {
+      min-height: 0 !important;
+      height: auto !important;
+      padding: 0 !important;
+      margin: 0 !important;
+    }
+
+    /* 듣기 숙제 블로그 미리보기 / QR을 인쇄용으로 축소 */
+    html.print-mode #ot-preview-sheet .w-44 {
+      width: 8.5rem !important;
+    }
+    html.print-mode #ot-preview-sheet svg[viewBox="0 0 21 21"] {
+      width: 60px !important;
+      height: 60px !important;
+    }
+    html.print-mode #ot-preview-sheet .rounded-xl.border.border-gray-300.p-3,
+    html.print-mode #ot-preview-sheet .rounded-xl.border.border-gray-300.sm\:p-4 {
+      padding: 6px !important;
+    }
   </style>
 </head>
 <body class="bg-mate-bg text-mate-ink antialiased selection:bg-mate-accent/50">
@@ -893,17 +916,19 @@
 
       const maxPx = PRINT_PAGE_HEIGHT_MM * MM_TO_PX * PRINT_SAFETY_RATIO;
 
-      // 1차: 원래 높이 측정 후 비율 계산
-      const naturalPx = sheetEl.getBoundingClientRect().height;
-      let scale = Math.min(1, maxPx / naturalPx);
-      sheetEl.style.zoom = String(scale);
+      // zoom을 1로 둔 상태의 실제 높이 (인쇄 폭 기준)
+      let scale = 1;
+      let naturalPx = sheetEl.scrollHeight;
 
-      // 2차: 축소 후 실제 높이를 다시 확인해 넘치면 한 번 더 보정
-      const scaledPx = sheetEl.getBoundingClientRect().height;
-      if (scaledPx > maxPx) {
+      // 한 장에 들어갈 때까지 최대 5회 보정
+      for (let i = 0; i < 5; i++) {
+        scale = Math.min(1, maxPx / naturalPx) * (i === 0 ? 1 : scale);
+        sheetEl.style.zoom = String(scale.toFixed(3));
+        const scaledPx = sheetEl.scrollHeight * scale;
+        if (scaledPx <= maxPx) break;
         scale = scale * (maxPx / scaledPx);
-        sheetEl.style.zoom = String(scale);
       }
+      sheetEl.style.zoom = String(scale.toFixed(3));
     }
 
     // 인쇄 후: 인쇄 모드와 임시 크기/축소를 원상복구
