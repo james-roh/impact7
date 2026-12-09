@@ -1291,24 +1291,24 @@
           <!-- 학생 정보 & 시간표 -->
           <div class="grid grid-cols-1 md:grid-cols-12 gap-3 mb-3.5 items-stretch">
             <div class="md:col-span-5 flex flex-col">
-              <div class="text-xs font-extrabold text-gray-900 mb-1">학생 정보</div>
+              <div class="text-xs font-extrabold text-gray-900 mb-1">반/담임</div>
               <table class="w-full ot-table flex-1 h-full">
                 <tbody>
                   <tr>
-                    <th class="w-20 text-center">이름</th>
-                    <td class="font-semibold">${escapeHtml(p.studentName || '-')}</td>
-                  </tr>
-                  <tr>
-                    <th class="text-center">반</th>
-                    <td class="font-semibold">${escapeHtml(p.className || '-')}</td>
-                  </tr>
-                  <tr>
-                    <th class="text-center">담임</th>
-                    <td class="font-semibold">${escapeHtml(p.homeroom || '-')}</td>
+                    <th class="w-20 text-center">반</th>
+                    <td class="font-semibold text-center">${escapeHtml(p.className || '-')}</td>
                   </tr>
                   <tr>
                     <th class="text-center">강의실</th>
-                    <td class="font-semibold">${escapeHtml(p.classroom || '-')}</td>
+                    <td class="font-semibold text-center">${escapeHtml(p.classroom || '-')}</td>
+                  </tr>
+                  <tr>
+                    <th class="text-center">담임</th>
+                    <td class="font-semibold text-center">${escapeHtml(p.homeroom)}</td>
+                  </tr>
+                  <tr>
+                    <th class="text-center">시간</th>
+                    <td class="font-bold text-mate-greenDark text-center">${escapeHtml(p.classTime)}</td>
                   </tr>
                 </tbody>
               </table>
