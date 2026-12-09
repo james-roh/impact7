@@ -1834,5 +1834,103 @@
       renderPreviewSheet();
     });
   </script>
+  <script>
+/*
+ * 시간표 보정 스크립트
+ * 1) 편집 카드의 "시간표 (요일 / 요일)" 블록을 요일 입력칸이 있는 버전으로 교체
+ * 2) 미리보기의 "시간표 (요일 / 요일)" 제목을 "시간표"로 변경
+ */
+(function () {
+
+  // 편집 카드용 시간표 HTML (요일 헤더와 칸을 모두 입력칸으로 생성)
+  function buildTimetableCard(p, hasThird) {
+    const cellInput = (cls, val, handler) =>
+      `<input type="text" class="${cls}" value="${escapeHtml(val)}" oninput="${handler}" />`;
+
+    const bodyCls = INPUT_CLS + ' !py-1.5 !px-2 !text-xs text-center';
+    const headCls = INPUT_CLS + ' !py-1.5 !px-2 !text-xs text-center font-bold';
+
+    const dayCell = (key) =>
+      `<td class="border border-stone-300 p-0">${cellInput(bodyCls, p.timetable[key], `updatePersonalField('timetable.${key}', this.value)`)}</td>`;
+
+    const dayHead = (key) =>
+      `<th class="border border-stone-300 p-0">${cellInput(headCls, p[key], `updatePersonalField('${key}', this.value)`)}</th>`;
+
+    const rows = [1, 2, 3]
+      .map((n) => `
+        <tr>
+          <td class="border border-stone-300 px-2.5 py-1.5 font-bold text-center whitespace-nowrap">${n}교시</td>
+          ${dayCell('p' + n + 'Day1')}
+          ${dayCell('p' + n + 'Day2')}
+          ${hasThird ? dayCell('p' + n + 'Day3') : ''}
+        </tr>`)
+      .join('');
+
+    return `
+      <div class="rounded-2xl bg-white border border-mate-border p-4 sm:p-5 shadow-2xs h-full">
+        <h4 class="text-sm font-extrabold text-mate-ink flex items-center gap-2 mb-3">
+          <span class="w-2 h-2 rounded-full bg-mate-green"></span>
+          시간표
+        </h4>
+        <div class="overflow-x-auto">
+          <table class="w-full text-xs border-collapse">
+            <thead>
+              <tr class="bg-stone-100 text-mate-ink">
+                <th class="border border-stone-300 px-2.5 py-1.5 text-center whitespace-nowrap w-16">교시</th>
+                ${dayHead('day1Label')}
+                ${dayHead('day2Label')}
+                ${hasThird ? '<th class="border border-stone-300 px-2 py-1.5">3열</th>' : ''}
+              </tr>
+            </thead>
+            <tbody>${rows}</tbody>
+          </table>
+        </div>
+      </div>`;
+  }
+
+  // 편집 카드: 옛 시간표 카드("시간표 (요일 / 요일)")를 새 카드로 교체
+  function patchEditorTimetable() {
+    const box = document.getElementById('form-container');
+    if (!box) return;
+    box.querySelectorAll('h4').forEach((h) => {
+      if (!/시간표\s*\(/.test(h.textContent)) return; // 이미 바뀐 카드는 건너뜀 (무한 반복 방지)
+      const card = h.closest('div.rounded-2xl');
+      if (!card) return;
+      const track = state.tracks[state.activeTrack];
+      card.outerHTML = buildTimetableCard(track.personal, state.activeTrack === 'prehigh');
+    });
+  }
+
+  // 미리보기: "시간표 (요일 / 요일)" 제목을 "시간표"로 변경
+  function fixPreviewTitle() {
+    const sheet = document.getElementById('ot-preview-sheet');
+    if (!sheet) return;
+    const walker = document.createTreeWalker(sheet, NodeFilter.SHOW_TEXT);
+    const nodes = [];
+    while (walker.nextNode()) nodes.push(walker.currentNode);
+    nodes.forEach((n) => {
+      if (/시간표\s*\(/.test(n.nodeValue)) {
+        n.nodeValue = n.nodeValue.replace(/시간표\s*\([^)]*\)/g, '시간표');
+      }
+    });
+  }
+
+  // 화면이 다시 그려질 때마다 자동으로 적용
+  const editorBox = document.getElementById('form-container');
+  const previewBox = document.getElementById('ot-preview-sheet');
+  if (editorBox) {
+    new MutationObserver(patchEditorTimetable).observe(editorBox, { childList: true, subtree: true });
+  }
+  if (previewBox) {
+    new MutationObserver(fixPreviewTitle).observe(previewBox, { childList: true, subtree: true, characterData: true });
+  }
+
+  // 처음 로딩 시에도 한 번 적용
+  document.addEventListener('DOMContentLoaded', () => {
+    patchEditorTimetable();
+    fixPreviewTitle();
+  });
+})();
+</script>
 </body>
 </html>
