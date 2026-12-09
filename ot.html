@@ -42,6 +42,11 @@
       box-shadow: 0 12px 30px -12px rgba(15, 23, 42, 0.14);
     }
 
+    .ot-table {
+      width: 100%;
+      border-collapse: collapse;
+    }
+
     .ot-table th,
     .ot-table td {
       border: 1px solid #374151;
@@ -57,18 +62,27 @@
       color: #111827;
     }
 
-    /* Clean print output: hide sidebar, controls, headers; print only the summary note sheet */
+    /* Clean print output: fit preview sheet onto a single A4 page */
     @media print {
       @page {
         size: A4 portrait;
-        margin: 10mm 10mm;
+        margin: 8mm 8mm;
       }
 
-      html, body {
+      html,
+      body,
+      #app,
+      main,
+      #ot-workspace-view,
+      #ot-workspace-view > div {
         background: #ffffff !important;
         margin: 0 !important;
         padding: 0 !important;
         width: 100% !important;
+        min-height: 0 !important;
+        height: auto !important;
+        overflow: visible !important;
+        display: block !important;
         -webkit-print-color-adjust: exact !important;
         print-color-adjust: exact !important;
       }
@@ -90,15 +104,22 @@
         border-radius: 6px !important;
         width: 100% !important;
         max-width: 100% !important;
-        padding: 14px 18px !important;
-        page-break-inside: avoid;
+        margin: 0 !important;
+        padding: 10px 14px !important;
+        break-inside: avoid !important;
+        page-break-inside: avoid !important;
+      }
+
+      .ot-sheet * {
+        break-inside: avoid !important;
+        page-break-inside: avoid !important;
       }
 
       .ot-table th,
       .ot-table td {
-        padding: 5px 7px !important;
-        font-size: 11.5px !important;
-        line-height: 1.32 !important;
+        padding: 3.5px 6px !important;
+        font-size: 10.5px !important;
+        line-height: 1.24 !important;
       }
     }
   </style>
@@ -271,9 +292,6 @@
   </div>
 
   <script>
-    /**
-     * Sidebar menu configuration matching the base app menu list cleanly.
-     */
     const SIDEBAR_ITEMS = [
       { id: 'sms_generator', label: '입학문자 생성기', icon: 'mail', href: 'text.html' },
       { id: 'refund_calc', label: '수강료 환불 계산기', icon: 'calc', href: 'refund.html' },
@@ -283,20 +301,11 @@
       { id: 'ot_summary', label: 'OT용 써머리노트', icon: 'note', href: 'ot.html' },
     ];
 
-    /**
-     * Default datasets extracted from ot_초중등.pdf, ot_고등.pdf, ot_예비고.pdf.
-     * Separated into personal/variable fields and fixed template sections.
-     */
     const DEFAULT_TRACK_DATA = {
       elementary: {
         id: 'elementary',
         badge: '초중등',
         pdfName: '템플릿_초중등.pdf',
-        driveFileId: '1k1YRpH6jFD_fmIx0qSuamXkH9b3_MhYa',
-        driveViewUrl: 'https://drive.google.com/file/d/1k1YRpH6jFD_fmIx0qSuamXkH9b3_MhYa/view?usp=sharing',
-        drivePreviewUrl: 'https://drive.google.com/file/d/1k1YRpH6jFD_fmIx0qSuamXkH9b3_MhYa/preview',
-        driveFallbackViewUrl: 'https://drive.google.com/uc?export=view&id=1k1YRpH6jFD_fmIx0qSuamXkH9b3_MhYa',
-        driveFallbackDownloadUrl: 'https://drive.google.com/uc?export=download&id=1k1YRpH6jFD_fmIx0qSuamXkH9b3_MhYa',
         title: 'OT 용 써머리노트 (초중등)',
         personal: {
           studentName: '박지후',
@@ -397,6 +406,7 @@
             '◎ 반성문 3장이면 자동 퇴원 처리되며, 3개월간 재입학이 되지 않습니다.',
             '◎ 학원이 있는 층을 허락 없이 벗어나면 경고 없이 퇴원 처리 됩니다.\n(예 : 옥상을 출입하거나 다른층의 화장실을 가는 경우도 해당 됩니다.)',
           ],
+          blogUrl: 'www.impact7.kr',
         },
       },
 
@@ -465,20 +475,18 @@
             '◎ 반성문 3장이면 자동 퇴원 처리되며, 3개월간 재입학이 되지 않습니다.',
             '◎ 학원이 있는 층을 허락 없이 벗어나면 경고 없이 퇴원 처리 됩니다.\n(예 : 옥상을 출입하거나 다른층의 화장실을 가는 경우도 해당 됩니다.)',
           ],
+          blogUrl: 'www.impact7.kr',
         },
       },
     };
 
-    // Deep clone helper
     function cloneData(obj) {
       return JSON.parse(JSON.stringify(obj));
     }
 
-    // Application State
     const state = {
       activeSidebarId: 'ot_summary',
       activeTrack: 'elementary',
-      unlockFixedTemplate: false,
       tracks: {
         elementary: cloneData(DEFAULT_TRACK_DATA.elementary),
         high: cloneData(DEFAULT_TRACK_DATA.high),
@@ -486,7 +494,6 @@
       },
     };
 
-    // Escape HTML for safe rendering
     function escapeHtml(str) {
       if (str === null || str === undefined) return '';
       return String(str)
@@ -497,12 +504,10 @@
         .replace(/'/g, '&#039;');
     }
 
-    // Convert newlines to <br>
     function nl2br(str) {
       return escapeHtml(str).replace(/\n/g, '<br />');
     }
 
-    // Render deterministic QR matrix SVG for guide links
     function renderQrMatrixSvg(seedText) {
       const size = 21;
       let hash = 2166136261;
@@ -539,13 +544,12 @@
       }
 
       return `
-        <svg viewBox="0 0 ${size} ${size}" class="w-24 h-24 sm:w-28 sm:h-28 bg-white p-1 border border-gray-300 rounded-md" aria-hidden="true">
+        <svg viewBox="0 0 ${size} ${size}" class="w-20 h-20 sm:w-24 sm:h-24 bg-white p-1 border border-gray-300 rounded-md" aria-hidden="true">
           ${rects}
         </svg>
       `;
     }
 
-    // Render visual guide (Naver blog screen + blog/OT QR codes + academy rules) below 듣기 숙제
     function renderListeningGuideBlock(blogUrl, rulesData) {
       const safeBlogUrl = escapeHtml(blogUrl || 'www.impact7.kr');
       const rules = rulesData && Array.isArray(rulesData.rules) ? rulesData.rules : [];
@@ -553,9 +557,9 @@
 
       const rulesHtml = rules.length
         ? `
-          <div class="mt-4 pt-3 border-t border-gray-200 text-left">
-            <div class="text-xs sm:text-sm font-extrabold text-gray-900 mb-1.5">${escapeHtml(rulesTitle)}</div>
-            <div class="space-y-1 text-[11px] sm:text-xs font-bold text-gray-900 leading-snug">
+          <div class="mt-3 pt-2.5 border-t border-gray-200 text-left">
+            <div class="text-xs font-extrabold text-gray-900 mb-1">${escapeHtml(rulesTitle)}</div>
+            <div class="space-y-1 text-[11px] font-bold text-gray-900 leading-snug">
               ${rules.map((r) => `<p>${nl2br(r)}</p>`).join('')}
             </div>
           </div>
@@ -563,95 +567,55 @@
         : '';
 
       return `
-        <div class="mt-2.5 rounded-xl border border-gray-300 bg-white p-3 sm:p-4">
-          <div class="grid grid-cols-1 md:grid-cols-12 gap-4 items-center">
-            <!-- Left: Mobile Blog Screen Preview -->
+        <div class="mt-2 rounded-xl border border-gray-300 bg-white p-2.5 sm:p-3">
+          <div class="grid grid-cols-1 md:grid-cols-12 gap-3 items-center">
             <div class="md:col-span-5 flex justify-center">
-              <div class="w-44 rounded-xl overflow-hidden border border-gray-300 shadow-sm bg-white text-left select-none">
-                <!-- Top Red Banner -->
-                <div class="bg-[#7A1419] px-2.5 py-2 text-center border-b border-[#D4AF37]/60">
-                  <div class="text-[8px] font-bold text-[#F3D27A] tracking-tight leading-tight">
-                    · · · · · 내신등급이 바뀌고, 대학이름이 바뀌는 · · · · ·
-                  </div>
+              <div class="w-40 rounded-xl overflow-hidden border border-gray-300 shadow-2xs bg-white text-left select-none">
+                <div class="bg-[#7A1419] px-2 py-1.5 text-center border-b border-[#D4AF37]/60">
+                  <div class="text-[7px] font-bold text-[#F3D27A] leading-tight">· · · 내신등급이 바뀌고, 대학이름이 바뀌는 · · ·</div>
                   <div class="mt-0.5 flex items-baseline justify-center gap-0.5 leading-none">
-                    <span class="text-sm font-black text-white tracking-tight">임팩트</span>
-                    <span class="text-base font-black text-[#EAB308] leading-none">7</span>
-                    <span class="text-xs font-extrabold text-white">영어학원</span>
+                    <span class="text-xs font-black text-white">임팩트</span>
+                    <span class="text-sm font-black text-[#EAB308]">7</span>
+                    <span class="text-[11px] font-extrabold text-white">영어학원</span>
                   </div>
-                  <div class="text-[7px] text-amber-100/90 mt-0.5">대표 02-2649-0509 (영어공부)</div>
                 </div>
-
-                <!-- Dark Green Blog Header -->
-                <div class="bg-[#0F2416] px-2.5 pt-2 pb-2.5 text-center text-white">
-                  <div class="text-[7.5px] text-gray-300">오늘 86 · 전체 163,470</div>
-                  <div class="text-xs font-extrabold tracking-tight mt-0.5">임팩트7 영어학원</div>
-                  <div class="my-1.5 flex justify-center">
-                    <div class="w-8 h-8 rounded-full bg-white text-[#0F2416] border border-gray-300 flex items-center justify-center text-[8px] font-black shadow-2xs">
+                <div class="bg-[#0F2416] px-2 pt-1.5 pb-2 text-center text-white">
+                  <div class="text-[7px] text-gray-300">오늘 86 · 전체 163,470</div>
+                  <div class="text-[11px] font-extrabold mt-0.5">임팩트7 영어학원</div>
+                  <div class="my-1 flex justify-center">
+                    <div class="w-7 h-7 rounded-full bg-white text-[#0F2416] border border-gray-300 flex items-center justify-center text-[7.5px] font-black">
                       임팩트
                     </div>
                   </div>
-                  <div class="text-[8.5px] font-bold text-white">100퍼센트 수능형학원</div>
-                  <div class="text-[7px] text-gray-300 mt-0.5">교육·학문 · 2,191명의 이웃</div>
-
-                  <!-- Neighbor Action Bar -->
-                  <div class="mt-2 flex items-center justify-between gap-1 text-[7.5px] text-gray-200">
-                    <span class="flex-1 py-1 rounded bg-white/15 font-semibold text-center">서로이웃</span>
-                    <span class="px-1.5 py-1 rounded bg-white/10">≡</span>
-                    <span class="px-1.5 py-1 rounded bg-white/10">💬</span>
-                    <span class="px-1.5 py-1 rounded bg-white/10">👥</span>
+                  <div class="mt-1.5 flex items-center justify-between gap-1 text-[7px] text-gray-200">
+                    <span class="flex-1 py-0.5 rounded bg-white/15 font-semibold text-center">서로이웃</span>
+                    <span class="px-1 py-0.5 rounded bg-white/10">≡</span>
+                    <span class="px-1 py-0.5 rounded bg-white/10">💬</span>
                   </div>
                 </div>
-
-                <!-- Green Chat Bar -->
-                <div class="bg-[#16A34A] px-2.5 py-1.5 flex items-center justify-between text-[8px] font-bold text-white">
-                  <span>블로그 주인과 바로 대화해보세요</span>
-                  <span class="bg-white/20 px-1.5 py-0.5 rounded text-[7px]">톡톡하기</span>
+                <div class="bg-[#16A34A] px-2 py-1 flex items-center justify-between text-[7.5px] font-bold text-white">
+                  <span>블로그 주인과 바로 대화</span>
+                  <span class="bg-white/20 px-1 py-0.5 rounded text-[6.5px]">톡톡</span>
                 </div>
-
-                <!-- Notice -->
-                <div class="px-2.5 py-2 text-center border-b border-gray-200 bg-white">
-                  <div class="text-[7px] font-extrabold tracking-widest text-emerald-700">NOTICE</div>
-                  <div class="text-[8px] font-bold text-gray-800 mt-0.5">2024 학습프로그램 설명회</div>
-                  <div class="text-[6.5px] text-gray-400 mt-0.5 tracking-widest">· · · · ·</div>
-                </div>
-
-                <!-- Intro -->
-                <div class="px-2.5 py-2 bg-white">
-                  <div class="text-[8px] font-extrabold text-gray-900">소개</div>
-                  <div class="text-[6.8px] text-gray-600 leading-snug mt-0.5">
-                    02-2649-0509 | 2단지초중관 || 2단지예비고관 || 2단지고등관 || 10단지관 |
-                  </div>
-                </div>
-
-                <!-- Bottom Mobile Browser Bar -->
-                <div class="bg-gray-100 border-t border-gray-200 px-2 py-1 flex items-center justify-between text-[8px] text-gray-600">
-                  <span>N</span>
-                  <span>←</span>
-                  <span>→</span>
-                  <span class="w-3 h-3 rounded-full bg-emerald-500 inline-block"></span>
-                  <span>↻</span>
-                  <span>⇪</span>
-                  <span>≡</span>
+                <div class="px-2 py-1.5 bg-white text-[6.8px] text-gray-600 leading-snug">
+                  02-2649-0509 | 2단지초중관 || 2단지예비고관 || 2단지고등관 || 10단지관
                 </div>
               </div>
             </div>
 
-            <!-- Right: Side-by-Side QR Codes + Academy Rules Below -->
             <div class="md:col-span-7 flex flex-col justify-center">
-              <div class="grid grid-cols-2 gap-4 items-start text-center">
+              <div class="grid grid-cols-2 gap-3 items-start text-center">
                 <div class="flex flex-col items-center">
-                  <div class="text-xs sm:text-sm font-extrabold text-gray-900">블로그 바로가기</div>
-                  <div class="text-[11px] font-semibold text-gray-700 mb-1.5">${safeBlogUrl}</div>
+                  <div class="text-xs font-extrabold text-gray-900">블로그 바로가기</div>
+                  <div class="text-[10.5px] font-semibold text-gray-700 mb-1">${safeBlogUrl}</div>
                   ${renderQrMatrixSvg('https://' + safeBlogUrl)}
                 </div>
-
                 <div class="flex flex-col items-center">
-                  <div class="text-xs sm:text-sm font-extrabold text-gray-900">OT 영상보기</div>
-                  <div class="text-[11px] font-semibold text-gray-700 mb-1.5">&nbsp;</div>
+                  <div class="text-xs font-extrabold text-gray-900">OT 영상보기</div>
+                  <div class="text-[10.5px] font-semibold text-gray-700 mb-1">&nbsp;</div>
                   ${renderQrMatrixSvg('https://' + safeBlogUrl + '/ot-video')}
                 </div>
               </div>
-
               ${rulesHtml}
             </div>
           </div>
@@ -659,7 +623,6 @@
       `;
     }
 
-    // Show toast banner message
     function showToast(msg) {
       const banner = document.getElementById('toast-banner');
       const textEl = document.getElementById('toast-message');
@@ -671,7 +634,6 @@
       document.getElementById('toast-banner').classList.add('hidden');
     }
 
-    // Mobile drawer toggle
     function toggleMobileMenu(forceOpen) {
       const sidebar = document.getElementById('sidebar');
       const backdrop = document.getElementById('sidebar-backdrop');
@@ -687,7 +649,6 @@
       }
     }
 
-    // Sidebar icon SVG generator
     function getSidebarIcon(iconName, isActive) {
       const cls = `w-4 h-4 shrink-0 ${isActive ? 'text-mate-ink' : 'text-mate-ink/75'}`;
       switch (iconName) {
@@ -707,7 +668,6 @@
       }
     }
 
-    // Render left sidebar items cleanly like the base app
     function renderSidebar() {
       const navEl = document.getElementById('sidebar-nav');
       const currentPath = window.location.pathname || '';
@@ -731,7 +691,6 @@
       }).join('');
     }
 
-    // Handle sidebar menu selection
     function selectSidebarMenu(menuId) {
       const clickedItem = SIDEBAR_ITEMS.find((i) => i.id === menuId);
       const currentPath = window.location.pathname || '';
@@ -769,7 +728,6 @@
       }
     }
 
-    // Switch active course track (elementary / prehigh / high)
     function selectTrack(trackId) {
       if (!state.tracks[trackId]) return;
       state.activeTrack = trackId;
@@ -778,7 +736,6 @@
       renderPreviewSheet();
     }
 
-    // Keep radio button selection in sync with active track
     function syncCourseRadios() {
       const radios = document.querySelectorAll('input[name="ot_course_track"]');
       radios.forEach((radio) => {
@@ -786,930 +743,382 @@
       });
     }
 
-    // Trigger print dialog with fallback for sandboxed preview frames
-    function triggerPrintFrame(sheetHtml) {
-      try {
-        window.focus();
-        window.print();
-        return;
-      } catch (err) {
-        // Fallback below if direct window.print() is blocked in iframe
+    function updateField(path, value) {
+      const track = state.tracks[state.activeTrack];
+      const parts = path.split('.');
+      let target = track;
+      for (let i = 0; i < parts.length - 1; i++) {
+        if (!target[parts[i]]) target[parts[i]] = {};
+        target = target[parts[i]];
       }
-
-      try {
-        const printWindow = window.open('', '_blank', 'width=900,height=700');
-        if (printWindow) {
-          printWindow.document.open();
-          printWindow.document.write(`
-            <!DOCTYPE html>
-            <html lang="ko">
-            <head>
-              <meta charset="UTF-8" />
-              <title>OT 요약노트 인쇄</title>
-              <style>
-                body { font-family: "Noto Sans KR", sans-serif; margin: 16px; color: #111827; }
-                table { width: 100%; border-collapse: collapse; margin-bottom: 12px; }
-                th, td { border: 1px solid #374151; padding: 6px 8px; font-size: 12px; }
-                th { background: #f3f4f6; }
-                @media print { body { margin: 0; } }
-              </style>
-            </head>
-            <body>${sheetHtml}</body>
-            </html>
-          `);
-          printWindow.document.close();
-          printWindow.focus();
-          setTimeout(() => {
-            printWindow.print();
-          }, 150);
-          return;
-        }
-      } catch (popupErr) {
-        // Ignore popup block error
-      }
-
-      showToast('브라우저 미리보기 창에서 Ctrl+P(또는 Cmd+P)를 눌러 인쇄해 주세요.');
+      target[parts[parts.length - 1]] = value;
+      renderPreviewSheet();
     }
 
-    // Trigger print dialog
-    function handlePrint() {
-      if (state.activeSidebarId !== 'ot_summary') {
-        selectSidebarMenu('ot_summary');
-      }
+    function renderEditorForm() {
+      const track = state.tracks[state.activeTrack];
+      const p = track.personal || {};
+      const t = p.timetable || {};
+      const tc = p.teachers || {};
+      const container = document.getElementById('form-container');
+
+      const extraPersonalFields =
+        state.activeTrack === 'prehigh'
+          ? `
+            <div>
+              <label class="block text-xs font-bold text-mate-muted mb-1">출결번호</label>
+              <input type="text" value="${escapeHtml(p.attendanceCode || '')}" oninput="updateField('personal.attendanceCode', this.value)" class="w-full rounded-lg border border-mate-border px-3 py-1.5 text-sm bg-white" />
+            </div>
+          `
+          : '';
+
+      const day3Header =
+        state.activeTrack === 'prehigh'
+          ? `<th class="border border-mate-border px-2 py-1.5 bg-stone-50 text-xs font-bold">3일차</th>`
+          : '';
+
+      const day3Row = (p1, p2, p3) =>
+        state.activeTrack === 'prehigh'
+          ? `
+            <td class="border border-mate-border p-1"><input type="text" value="${escapeHtml(t[p1] || '')}" oninput="updateField('personal.timetable.${p1}', this.value)" class="w-full rounded border border-stone-200 px-2 py-1 text-xs text-center" /></td>
+            <td class="border border-mate-border p-1"><input type="text" value="${escapeHtml(t[p2] || '')}" oninput="updateField('personal.timetable.${p2}', this.value)" class="w-full rounded border border-stone-200 px-2 py-1 text-xs text-center" /></td>
+            <td class="border border-mate-border p-1"><input type="text" value="${escapeHtml(t[p3] || '')}" oninput="updateField('personal.timetable.${p3}', this.value)" class="w-full rounded border border-stone-200 px-2 py-1 text-xs text-center" /></td>
+          `
+          : `
+            <td class="border border-mate-border p-1"><input type="text" value="${escapeHtml(t[p1] || '')}" oninput="updateField('personal.timetable.${p1}', this.value)" class="w-full rounded border border-stone-200 px-2 py-1 text-xs text-center" /></td>
+            <td class="border border-mate-border p-1"><input type="text" value="${escapeHtml(t[p2] || '')}" oninput="updateField('personal.timetable.${p2}', this.value)" class="w-full rounded border border-stone-200 px-2 py-1 text-xs text-center" /></td>
+          `;
+
+      container.innerHTML = `
+        <div class="rounded-2xl bg-white border border-mate-border p-4 sm:p-5 shadow-2xs">
+          <div class="flex items-center justify-between mb-3">
+            <h4 class="text-sm font-extrabold text-mate-ink">기본 정보 및 시간표 입력 (${escapeHtml(track.badge)})</h4>
+            <button type="button" onclick="resetCurrentTrack()" class="text-xs font-bold text-mate-green hover:underline">기본값 초기화</button>
+          </div>
+
+          <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 mb-4">
+            <div>
+              <label class="block text-xs font-bold text-mate-muted mb-1">학생명</label>
+              <input type="text" value="${escapeHtml(p.studentName || '')}" oninput="updateField('personal.studentName', this.value)" class="w-full rounded-lg border border-mate-border px-3 py-1.5 text-sm bg-white" />
+            </div>
+            ${extraPersonalFields}
+            <div>
+              <label class="block text-xs font-bold text-mate-muted mb-1">반명</label>
+              <input type="text" value="${escapeHtml(p.className || '')}" oninput="updateField('personal.className', this.value)" class="w-full rounded-lg border border-mate-border px-3 py-1.5 text-sm bg-white" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-mate-muted mb-1">강의실</label>
+              <input type="text" value="${escapeHtml(p.classroom || '')}" oninput="updateField('personal.classroom', this.value)" class="w-full rounded-lg border border-mate-border px-3 py-1.5 text-sm bg-white" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-mate-muted mb-1">담임선생님</label>
+              <input type="text" value="${escapeHtml(p.homeroom || '')}" oninput="updateField('personal.homeroom', this.value)" class="w-full rounded-lg border border-mate-border px-3 py-1.5 text-sm bg-white" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-mate-muted mb-1">수업시간</label>
+              <input type="text" value="${escapeHtml(p.classTime || '')}" oninput="updateField('personal.classTime', this.value)" class="w-full rounded-lg border border-mate-border px-3 py-1.5 text-sm bg-white" />
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+            <div class="lg:col-span-8 overflow-x-auto">
+              <table class="w-full border-collapse text-xs">
+                <thead>
+                  <tr>
+                    <th class="border border-mate-border px-2 py-1.5 bg-stone-50 font-bold">교시</th>
+                    <th class="border border-mate-border px-2 py-1.5 bg-stone-50 font-bold">1일차 (${escapeHtml(p.day1Label || '월')})</th>
+                    <th class="border border-mate-border px-2 py-1.5 bg-stone-50 font-bold">2일차 (${escapeHtml(p.day2Label || '금')})</th>
+                    ${day3Header}
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td class="border border-mate-border px-2 py-1 font-bold text-center bg-stone-50/60">1교시</td>
+                    ${day3Row('p1Day1', 'p1Day2', 'p1Day3')}
+                  </tr>
+                  <tr>
+                    <td class="border border-mate-border px-2 py-1 font-bold text-center bg-stone-50/60">2교시</td>
+                    ${day3Row('p2Day1', 'p2Day2', 'p2Day3')}
+                  </tr>
+                  <tr>
+                    <td class="border border-mate-border px-2 py-1 font-bold text-center bg-stone-50/60">3교시</td>
+                    ${day3Row('p3Day1', 'p3Day2', 'p3Day3')}
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+
+            <div class="lg:col-span-4 grid grid-cols-1 gap-2">
+              <div class="flex items-center gap-2">
+                <span class="w-16 text-xs font-bold text-mate-muted shrink-0">독해</span>
+                <input type="text" value="${escapeHtml(tc.reading || '')}" oninput="updateField('personal.teachers.reading', this.value)" class="flex-1 rounded-lg border border-mate-border px-2.5 py-1 text-xs" />
+              </div>
+              <div class="flex items-center gap-2">
+                <span class="w-16 text-xs font-bold text-mate-muted shrink-0">문법</span>
+                <input type="text" value="${escapeHtml(tc.grammar || '')}" oninput="updateField('personal.teachers.grammar', this.value)" class="flex-1 rounded-lg border border-mate-border px-2.5 py-1 text-xs" />
+              </div>
+              <div class="flex items-center gap-2">
+                <span class="w-16 text-xs font-bold text-mate-muted shrink-0">실전</span>
+                <input type="text" value="${escapeHtml(tc.practical || '')}" oninput="updateField('personal.teachers.practical', this.value)" class="flex-1 rounded-lg border border-mate-border px-2.5 py-1 text-xs" />
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function resetCurrentTrack() {
+      const id = state.activeTrack;
+      state.tracks[id] = cloneData(DEFAULT_TRACK_DATA[id]);
+      renderEditorForm();
       renderPreviewSheet();
-      const sheetEl = document.getElementById('ot-preview-sheet');
-      const sheetHtml = sheetEl ? sheetEl.innerHTML : '';
+      showToast(`${DEFAULT_TRACK_DATA[id].badge} 데이터가 기본값으로 초기화되었습니다.`);
+    }
+
+    function renderPreviewSheet() {
+      const track = state.tracks[state.activeTrack];
+      const p = track.personal || {};
+      const t = p.timetable || {};
+      const tc = p.teachers || {};
+      const f = track.fixed || {};
+
+      const captionEl = document.getElementById('preview-track-caption');
+      if (captionEl) {
+        captionEl.textContent = `${track.title} · A4 한 페이지 인쇄 최적화`;
+      }
+
+      const isPrehigh = state.activeTrack === 'prehigh';
+      const isHigh = state.activeTrack === 'high';
+
+      const timetableCols = isPrehigh
+        ? `
+          <th class="w-16 text-center">교시</th>
+          <th class="text-center">1일차 (${escapeHtml(p.day1Label || '화')})</th>
+          <th class="text-center">2일차 (${escapeHtml(p.day2Label || '목')})</th>
+          <th class="text-center">3일차</th>
+        `
+        : `
+          <th class="w-16 text-center">교시</th>
+          <th class="text-center">1일차 (${escapeHtml(p.day1Label || '월')})</th>
+          <th class="text-center">2일차 (${escapeHtml(p.day2Label || '금')})</th>
+        `;
+
+      const timetableRows = isPrehigh
+        ? `
+          <tr><td class="text-center font-bold bg-gray-50">1교시</td><td class="text-center">${escapeHtml(t.p1Day1 || '')}</td><td class="text-center">${escapeHtml(t.p1Day2 || '')}</td><td class="text-center">${escapeHtml(t.p1Day3 || '')}</td></tr>
+          <tr><td class="text-center font-bold bg-gray-50">2교시</td><td class="text-center">${escapeHtml(t.p2Day1 || '')}</td><td class="text-center">${escapeHtml(t.p2Day2 || '')}</td><td class="text-center">${escapeHtml(t.p2Day3 || '')}</td></tr>
+          <tr><td class="text-center font-bold bg-gray-50">3교시</td><td class="text-center">${escapeHtml(t.p3Day1 || '')}</td><td class="text-center">${escapeHtml(t.p3Day2 || '')}</td><td class="text-center">${escapeHtml(t.p3Day3 || '')}</td></tr>
+        `
+        : `
+          <tr><td class="text-center font-bold bg-gray-50">1교시</td><td class="text-center">${escapeHtml(t.p1Day1 || '')}</td><td class="text-center">${escapeHtml(t.p1Day2 || '')}</td></tr>
+          <tr><td class="text-center font-bold bg-gray-50">2교시</td><td class="text-center">${escapeHtml(t.p2Day1 || '')}</td><td class="text-center">${escapeHtml(t.p2Day2 || '')}</td></tr>
+          <tr><td class="text-center font-bold bg-gray-50">3교시</td><td class="text-center">${escapeHtml(t.p3Day1 || '')}</td><td class="text-center">${escapeHtml(t.p3Day2 || '')}</td></tr>
+        `;
+
+      const criteriaSection = isHigh
+        ? `
+          <div class="mt-3">
+            <div class="text-xs font-extrabold text-gray-900 mb-1">■ 어휘 통과 기준 및 테스트 시간</div>
+            <table class="ot-table">
+              <thead>
+                <tr>
+                  <th class="text-center w-16">레벨</th>
+                  <th>시험 기준</th>
+                  <th class="text-center w-20">재시 컷</th>
+                  <th class="text-center w-24">유의어</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${(f.vocabCriteria || [])
+                  .map(
+                    (row) => `
+                  <tr>
+                    <td class="text-center font-bold">${escapeHtml(row.level)}</td>
+                    <td>${escapeHtml(row.spec)}</td>
+                    <td class="text-center">${escapeHtml(row.cut)}</td>
+                    <td class="text-center">${escapeHtml(row.synonym)}</td>
+                  </tr>
+                `
+                  )
+                  .join('')}
+              </tbody>
+            </table>
+            <div class="mt-1.5 text-[11px] font-semibold text-gray-800">
+              ${(f.testTimes || []).map((line) => `<span class="mr-4">${escapeHtml(line)}</span>`).join('')}
+            </div>
+          </div>
+        `
+        : `
+          <div class="mt-3 grid grid-cols-1 md:grid-cols-12 gap-3">
+            <div class="md:col-span-5">
+              <div class="text-xs font-extrabold text-gray-900 mb-1">■ 커트라인 기준</div>
+              <table class="ot-table">
+                <thead>
+                  <tr>
+                    <th class="text-center">구분</th>
+                    <th class="text-center">본시</th>
+                    <th class="text-center">재시</th>
+                    <th class="text-center">재재시</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  ${(f.cutlines || [])
+                    .map(
+                      (c) => `
+                    <tr>
+                      <td class="text-center font-bold">${escapeHtml(c.subject)}</td>
+                      <td class="text-center">${escapeHtml(c.main)}</td>
+                      <td class="text-center">${escapeHtml(c.retest)}</td>
+                      <td class="text-center">${escapeHtml(c.reretest)}</td>
+                    </tr>
+                  `
+                    )
+                    .join('')}
+                </tbody>
+              </table>
+            </div>
+            <div class="md:col-span-7">
+              <div class="text-xs font-extrabold text-gray-900 mb-1">■ 기본 학습 안내</div>
+              <table class="ot-table">
+                <thead>
+                  <tr>
+                    <th class="text-center w-16">영역</th>
+                    <th>학습 내용</th>
+                    <th>학습 범위</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  ${(f.baseStudy || [])
+                    .map(
+                      (b) => `
+                    <tr>
+                      <td class="text-center font-bold">${escapeHtml(b.category)}</td>
+                      <td>${escapeHtml(b.content)}</td>
+                      <td>${nl2br(b.range)}</td>
+                    </tr>
+                  `
+                    )
+                    .join('')}
+                </tbody>
+              </table>
+            </div>
+          </div>
+          <div class="mt-2 rounded-lg border border-gray-300 bg-gray-50 px-3 py-1.5 text-xs">
+            <span class="font-extrabold text-gray-900 mr-2">■ 듣기 숙제:</span>
+            <span class="font-semibold text-gray-800">${escapeHtml(f.listeningHomework || '')}</span>
+          </div>
+        `;
+
+      const bottomGuide = isHigh
+        ? `
+          <div class="mt-2.5 pt-2 border-t border-gray-200 text-xs font-bold text-gray-900">
+            <div class="mb-1">${escapeHtml(f.rulesTitle || '■ 학원규정')}</div>
+            <div class="space-y-1 text-[11px] leading-snug">
+              ${(f.rules || []).map((r) => `<p>${nl2br(r)}</p>`).join('')}
+            </div>
+          </div>
+        `
+        : renderListeningGuideBlock(f.blogUrl, f);
+
+      document.getElementById('ot-preview-sheet').innerHTML = `
+        <div class="flex items-center justify-between border-b-2 border-gray-800 pb-2 mb-3">
+          <div>
+            <span class="inline-block px-2 py-0.5 text-[10px] font-extrabold rounded bg-gray-900 text-white mr-1.5">${escapeHtml(track.badge)}</span>
+            <span class="text-base sm:text-lg font-black tracking-tight text-gray-900">${escapeHtml(track.title)}</span>
+          </div>
+          <div class="text-xs font-bold text-gray-700">임팩트7 영어학원</div>
+        </div>
+
+        <table class="ot-table mb-3">
+          <tbody>
+            <tr>
+              <th class="w-20 text-center">학생명</th>
+              <td class="font-bold">${escapeHtml(p.studentName || '')}</td>
+              <th class="w-20 text-center">반명</th>
+              <td class="font-bold">${escapeHtml(p.className || '')}</td>
+              <th class="w-20 text-center">강의실</th>
+              <td>${escapeHtml(p.classroom || '')}</td>
+            </tr>
+            <tr>
+              <th class="text-center">담임</th>
+              <td>${escapeHtml(p.homeroom || '')}</td>
+              <th class="text-center">수업시간</th>
+              <td>${escapeHtml(p.classTime || '')}</td>
+              <th class="text-center">${isPrehigh ? '출결번호' : '과정'}</th>
+              <td>${isPrehigh ? escapeHtml(p.attendanceCode || '') : escapeHtml(track.badge)}</td>
+            </tr>
+          </tbody>
+        </table>
+
+        <div class="grid grid-cols-1 md:grid-cols-12 gap-3">
+          <div class="md:col-span-8">
+            <div class="text-xs font-extrabold text-gray-900 mb-1">■ 수업 시간표</div>
+            <table class="ot-table">
+              <thead>
+                <tr>${timetableCols}</tr>
+              </thead>
+              <tbody>
+                ${timetableRows}
+              </tbody>
+            </table>
+          </div>
+          <div class="md:col-span-4">
+            <div class="text-xs font-extrabold text-gray-900 mb-1">■ 영역별 담당 선생님</div>
+            <table class="ot-table">
+              <tbody>
+                <tr><th class="w-20 text-center">독해</th><td class="text-center font-bold">${escapeHtml(tc.reading || '')}</td></tr>
+                <tr><th class="text-center">문법</th><td class="text-center font-bold">${escapeHtml(tc.grammar || '')}</td></tr>
+                <tr><th class="text-center">실전</th><td class="text-center font-bold">${escapeHtml(tc.practical || '')}</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        ${criteriaSection}
+        ${bottomGuide}
+      `;
+    }
+
+    function fitSheetToSinglePage() {
+      const sheet = document.getElementById('ot-preview-sheet');
+      if (!sheet) return;
+
+      sheet.style.transform = '';
+      sheet.style.transformOrigin = '';
+      sheet.style.width = '';
+
+      // A4 portrait height (297mm) minus top/bottom print margins (16mm) ≈ 1062px at 96dpi
+      const maxPrintableHeight = 1045;
+      const rect = sheet.getBoundingClientRect();
+      const currentHeight = sheet.scrollHeight || rect.height;
+
+      if (currentHeight > maxPrintableHeight) {
+        const scale = Math.max(0.65, Number((maxPrintableHeight / currentHeight).toFixed(3)));
+        sheet.style.transformOrigin = 'top left';
+        sheet.style.transform = `scale(${scale})`;
+        sheet.style.width = `${(100 / scale).toFixed(2)}%`;
+      }
+    }
+
+    function resetSheetScale() {
+      const sheet = document.getElementById('ot-preview-sheet');
+      if (!sheet) return;
+      sheet.style.transform = '';
+      sheet.style.transformOrigin = '';
+      sheet.style.width = '';
+    }
+
+    function handlePrint() {
+      fitSheetToSinglePage();
       setTimeout(() => {
-        triggerPrintFrame(sheetHtml);
+        window.print();
+        setTimeout(resetSheetScale, 300);
       }, 60);
     }
 
-    // Reusable input helper classes
-    const INPUT_CLS =
-      'w-full bg-transparent px-1.5 py-1 text-xs sm:text-sm text-mate-ink focus:bg-mate-greenSoft/60 focus:outline-none transition';
-    const TEXTAREA_CLS =
-      'w-full border border-stone-300 rounded-md bg-white px-2.5 py-2 text-xs sm:text-sm text-mate-ink focus:border-mate-green focus:outline-none transition leading-relaxed';
+    window.addEventListener('beforeprint', fitSheetToSinglePage);
+    window.addEventListener('afterprint', resetSheetScale);
 
-    // Format combined class & classroom text for display on the summary sheet
-    function formatClassAndRoom(personal) {
-      const cls = (personal.className || '').trim();
-      const room = (personal.classroom || '').trim();
-      if (cls && room) return `${cls} / ${room}`;
-      return cls || room || '-';
-    }
-
-    // Render left-side form based on active track
-    function renderEditorForm() {
-      const trackId = state.activeTrack;
-      const data = state.tracks[trackId];
-      const p = data.personal;
-      const f = data.fixed;
-      const canEditFixed = state.unlockFixedTemplate;
-      const container = document.getElementById('form-container');
-
-      // 1. Personal & Class Basic Info Card
-      const studentInfoCardHtml = `
-        <div class="rounded-2xl bg-white border border-mate-border p-4 shadow-2xs h-full">
-          <div class="flex items-center justify-between gap-2 mb-3">
-            <h4 class="text-sm font-extrabold text-mate-ink flex items-center gap-1.5 whitespace-nowrap">
-              <span class="w-2 h-2 rounded-full bg-mate-green shrink-0"></span>
-              학생 정보
-            </h4>
-            <span class="text-[11px] font-semibold text-mate-green bg-mate-greenSoft px-2 py-0.5 rounded-md whitespace-nowrap">개인 입력</span>
-          </div>
-          <div class="flex flex-col gap-2">
-            <div class="flex items-center gap-2">
-              <label class="w-12 shrink-0 text-xs font-bold text-mate-muted whitespace-nowrap">이름</label>
-              <input type="text" class="${INPUT_CLS} flex-1 min-w-0 border border-stone-300 rounded-sm bg-white !py-1 !px-2 !text-xs" value="${escapeHtml(p.studentName)}" oninput="updatePersonalField('studentName', this.value)" />
-            </div>
-            <div class="flex items-center gap-2">
-              <label class="w-12 shrink-0 text-xs font-bold text-mate-muted whitespace-nowrap">반</label>
-              <input type="text" class="${INPUT_CLS} flex-1 min-w-0 border border-stone-300 rounded-sm bg-white !py-1 !px-2 !text-xs" value="${escapeHtml(p.className)}" oninput="updatePersonalField('className', this.value)" />
-            </div>
-            <div class="flex items-center gap-2">
-              <label class="w-12 shrink-0 text-xs font-bold text-mate-muted whitespace-nowrap">담임</label>
-              <input type="text" class="${INPUT_CLS} flex-1 min-w-0 border border-stone-300 rounded-sm bg-white !py-1 !px-2 !text-xs" value="${escapeHtml(p.homeroom)}" oninput="updatePersonalField('homeroom', this.value)" />
-            </div>
-            <div class="flex items-center gap-2">
-              <label class="w-12 shrink-0 text-xs font-bold text-mate-muted whitespace-nowrap">강의실</label>
-              <input type="text" class="${INPUT_CLS} flex-1 min-w-0 border border-stone-300 rounded-sm bg-white !py-1 !px-2 !text-xs" value="${escapeHtml(p.classroom)}" oninput="updatePersonalField('classroom', this.value)" />
-            </div>
-          </div>
-        </div>
-      `;
-
-      // 2. Timetable Card
-      let timetableCardHtml = '';
-      if (trackId === 'prehigh') {
-        timetableCardHtml = `
-          <div class="rounded-2xl bg-white border border-mate-border p-4 sm:p-5 shadow-2xs h-full">
-            <h4 class="text-sm font-extrabold text-mate-ink flex items-center gap-2 mb-3">
-              <span class="w-2 h-2 rounded-full bg-mate-green"></span>
-              시간표 (${escapeHtml(p.day1Label)} / ${escapeHtml(p.day2Label)})
-            </h4>
-            <div class="overflow-x-auto">
-              <table class="w-full text-xs border-collapse">
-                <thead>
-                  <tr class="bg-stone-100 text-mate-ink">
-                    <th class="border border-stone-300 px-2.5 py-1.5 text-center whitespace-nowrap w-16">교시</th>
-                    <th class="border border-stone-300 px-2 py-1.5">${escapeHtml(p.day1Label)}</th>
-                    <th class="border border-stone-300 px-2 py-1.5">${escapeHtml(p.day2Label)}</th>
-                    <th class="border border-stone-300 px-2 py-1.5">3열</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  <tr>
-                    <td class="border border-stone-300 px-2.5 py-1.5 font-bold text-center whitespace-nowrap">1교시</td>
-                    <td class="border border-stone-300 p-0"><input type="text" class="${INPUT_CLS} !py-1.5 !px-2 !text-xs text-center" value="${escapeHtml(p.timetable.p1Day1)}" oninput="updatePersonalField('timetable.p1Day1', this.value)" /></td>
-                    <td class="border border-stone-300 p-0"><input type="text" class="${INPUT_CLS} !py-1.5 !px-2 !text-xs text-center" value="${escapeHtml(p.timetable.p1Day2)}" oninput="updatePersonalField('timetable.p1Day2', this.value)" /></td>
-                    <td class="border border-stone-300 p-0"><input type="text" class="${INPUT_CLS} !py-1.5 !px-2 !text-xs text-center" value="${escapeHtml(p.timetable.p1Day3)}" oninput="updatePersonalField('timetable.p1Day3', this.value)" /></td>
-                  </tr>
-                  <tr>
-                    <td class="border border-stone-300 px-2.5 py-1.5 font-bold text-center whitespace-nowrap">2교시</td>
-                    <td class="border border-stone-300 p-0"><input type="text" class="${INPUT_CLS} !py-1.5 !px-2 !text-xs text-center" value="${escapeHtml(p.timetable.p2Day1)}" oninput="updatePersonalField('timetable.p2Day1', this.value)" /></td>
-                    <td class="border border-stone-300 p-0"><input type="text" class="${INPUT_CLS} !py-1.5 !px-2 !text-xs text-center" value="${escapeHtml(p.timetable.p2Day2)}" oninput="updatePersonalField('timetable.p2Day2', this.value)" /></td>
-                    <td class="border border-stone-300 p-0"><input type="text" class="${INPUT_CLS} !py-1.5 !px-2 !text-xs text-center" value="${escapeHtml(p.timetable.p2Day3)}" oninput="updatePersonalField('timetable.p2Day3', this.value)" /></td>
-                  </tr>
-                  <tr>
-                    <td class="border border-stone-300 px-2.5 py-1.5 font-bold text-center whitespace-nowrap">3교시</td>
-                    <td class="border border-stone-300 p-0"><input type="text" class="${INPUT_CLS} !py-1.5 !px-2 !text-xs text-center" value="${escapeHtml(p.timetable.p3Day1)}" oninput="updatePersonalField('timetable.p3Day1', this.value)" /></td>
-                    <td class="border border-stone-300 p-0"><input type="text" class="${INPUT_CLS} !py-1.5 !px-2 !text-xs text-center" value="${escapeHtml(p.timetable.p3Day2)}" oninput="updatePersonalField('timetable.p3Day2', this.value)" /></td>
-                    <td class="border border-stone-300 p-0"><input type="text" class="${INPUT_CLS} !py-1.5 !px-2 !text-xs text-center" value="${escapeHtml(p.timetable.p3Day3)}" oninput="updatePersonalField('timetable.p3Day3', this.value)" /></td>
-                  </tr>
-                </tbody>
-              </table>
-            </div>
-          </div>
-        `;
-      } else {
-        timetableCardHtml = `
-          <div class="rounded-2xl bg-white border border-mate-border p-4 sm:p-5 shadow-2xs h-full">
-            <h4 class="text-sm font-extrabold text-mate-ink flex items-center gap-2 mb-3">
-              <span class="w-2 h-2 rounded-full bg-mate-green"></span>
-              시간표 (${escapeHtml(p.day1Label)} / ${escapeHtml(p.day2Label)})
-            </h4>
-            <div class="overflow-x-auto">
-              <table class="w-full text-xs border-collapse">
-                <thead>
-                  <tr class="bg-stone-100 text-mate-ink">
-                    <th class="border border-stone-300 px-2.5 py-1.5 text-center whitespace-nowrap w-16">교시</th>
-                    <th class="border border-stone-300 px-2 py-1.5">${escapeHtml(p.day1Label)}</th>
-                    <th class="border border-stone-300 px-2 py-1.5">${escapeHtml(p.day2Label)}</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  <tr>
-                    <td class="border border-stone-300 px-2.5 py-1.5 font-bold text-center whitespace-nowrap">1교시</td>
-                    <td class="border border-stone-300 p-0"><input type="text" class="${INPUT_CLS} !py-1.5 !px-2 !text-xs text-center" value="${escapeHtml(p.timetable.p1Day1)}" oninput="updatePersonalField('timetable.p1Day1', this.value)" /></td>
-                    <td class="border border-stone-300 p-0"><input type="text" class="${INPUT_CLS} !py-1.5 !px-2 !text-xs text-center" value="${escapeHtml(p.timetable.p1Day2)}" oninput="updatePersonalField('timetable.p1Day2', this.value)" /></td>
-                  </tr>
-                  <tr>
-                    <td class="border border-stone-300 px-2.5 py-1.5 font-bold text-center whitespace-nowrap">2교시</td>
-                    <td class="border border-stone-300 p-0"><input type="text" class="${INPUT_CLS} !py-1.5 !px-2 !text-xs text-center" value="${escapeHtml(p.timetable.p2Day1)}" oninput="updatePersonalField('timetable.p2Day1', this.value)" /></td>
-                    <td class="border border-stone-300 p-0"><input type="text" class="${INPUT_CLS} !py-1.5 !px-2 !text-xs text-center" value="${escapeHtml(p.timetable.p2Day2)}" oninput="updatePersonalField('timetable.p2Day2', this.value)" /></td>
-                  </tr>
-                  <tr>
-                    <td class="border border-stone-300 px-2.5 py-1.5 font-bold text-center whitespace-nowrap">3교시</td>
-                    <td class="border border-stone-300 p-0"><input type="text" class="${INPUT_CLS} !py-1.5 !px-2 !text-xs text-center" value="${escapeHtml(p.timetable.p3Day1)}" oninput="updatePersonalField('timetable.p3Day1', this.value)" /></td>
-                    <td class="border border-stone-300 p-0"><input type="text" class="${INPUT_CLS} !py-1.5 !px-2 !text-xs text-center" value="${escapeHtml(p.timetable.p3Day2)}" oninput="updatePersonalField('timetable.p3Day2', this.value)" /></td>
-                  </tr>
-                </tbody>
-              </table>
-            </div>
-          </div>
-        `;
-      }
-
-      // Row 1: 학생 정보 + 시간표
-      let html = `
-        <div class="grid grid-cols-1 md:grid-cols-[minmax(240px,280px)_minmax(0,1fr)] gap-4 items-stretch">
-          <div>${studentInfoCardHtml}</div>
-          <div class="min-w-0">${timetableCardHtml}</div>
-        </div>
-      `;
-
-      // 3. Compact Subject Teachers Card
-      const teachersCardHtml = `
-        <div class="rounded-2xl bg-white border border-mate-border p-4 shadow-2xs h-full">
-          <div class="flex items-center justify-between gap-2 mb-3">
-            <h4 class="text-sm font-extrabold text-mate-ink flex items-center gap-1.5 whitespace-nowrap">
-              <span class="w-2 h-2 rounded-full bg-mate-green shrink-0"></span>
-              영역별 선생님
-            </h4>
-          </div>
-          <div class="flex flex-col gap-2">
-            <div class="flex items-center gap-2">
-              <label class="w-11 shrink-0 text-xs font-bold text-mate-muted whitespace-nowrap">독해</label>
-              <input type="text" class="${INPUT_CLS} flex-1 min-w-0 border border-stone-300 rounded-sm bg-white !py-1 !px-2 !text-xs" value="${escapeHtml(p.teachers.reading)}" oninput="updatePersonalField('teachers.reading', this.value)" />
-            </div>
-            <div class="flex items-center gap-2">
-              <label class="w-11 shrink-0 text-xs font-bold text-mate-muted whitespace-nowrap">문법</label>
-              <input type="text" class="${INPUT_CLS} flex-1 min-w-0 border border-stone-300 rounded-sm bg-white !py-1 !px-2 !text-xs" value="${escapeHtml(p.teachers.grammar)}" oninput="updatePersonalField('teachers.grammar', this.value)" />
-            </div>
-            <div class="flex items-center gap-2">
-              <label class="w-11 shrink-0 text-xs font-bold text-mate-muted whitespace-nowrap">실전</label>
-              <input type="text" class="${INPUT_CLS} flex-1 min-w-0 border border-stone-300 rounded-sm bg-white !py-1 !px-2 !text-xs" value="${escapeHtml(p.teachers.practical)}" oninput="updatePersonalField('teachers.practical', this.value)" />
-            </div>
-          </div>
-        </div>
-      `;
-
-      // 4. Cutline Table Card
-      const cutlinesData = f.cutlines || [
-        { subject: '어휘', main: '-13', retest: '-7', reretest: '통과할때까지 계속' },
-        { subject: '숙어', main: '2개', retest: '0개', reretest: '통과할때까지 계속' },
-        { subject: '영작', main: '80 점', retest: '93점', reretest: '통과할때까지 계속' },
-      ];
-
-      const cutlineCardHtml = `
-        <div class="rounded-2xl bg-white border border-mate-border p-4 sm:p-5 shadow-2xs h-full">
-          <div class="flex items-center justify-between gap-2 mb-3">
-            <h4 class="text-sm font-extrabold text-mate-ink flex items-center gap-2">
-              <span class="w-2 h-2 rounded-full bg-mate-green"></span>
-              컷트라인
-            </h4>
-            <span class="text-[11px] font-semibold ${
-              canEditFixed ? 'text-emerald-700 bg-emerald-100' : 'text-mate-muted bg-stone-100'
-            } px-2 py-0.5 rounded-md">
-              ${canEditFixed ? '수정 가능' : '고정 템플릿'}
-            </span>
-          </div>
-          <div class="overflow-x-auto">
-            <table class="w-full text-xs border-collapse text-center">
-              <thead>
-                <tr class="bg-stone-200/80 text-mate-ink">
-                  <th class="border border-stone-300 px-2 py-1.5 whitespace-nowrap w-16">구분</th>
-                  <th class="border border-stone-300 px-2 py-1.5 whitespace-nowrap">본시</th>
-                  <th class="border border-stone-300 px-2 py-1.5 whitespace-nowrap">재시</th>
-                  <th class="border border-stone-300 px-2 py-1.5 whitespace-nowrap">재재시</th>
-                </tr>
-              </thead>
-              <tbody>
-                ${cutlinesData
-                  .map(
-                    (row, idx) => `
-                  <tr>
-                    <td class="border border-stone-300 px-2 py-1.5 font-extrabold bg-stone-100/70 whitespace-nowrap">${escapeHtml(row.subject)}</td>
-                    <td class="border border-stone-300 p-0">
-                      <input
-                        type="text"
-                        ${canEditFixed ? '' : 'disabled'}
-                        class="${INPUT_CLS} !py-1.5 !px-1.5 !text-xs text-center font-bold ${
-                          canEditFixed ? '' : 'text-mate-ink cursor-not-allowed'
-                        }"
-                        value="${escapeHtml(row.main)}"
-                        oninput="updateFixedField('cutlines.${idx}.main', this.value)"
-                      />
-                    </td>
-                    <td class="border border-stone-300 p-0">
-                      <input
-                        type="text"
-                        ${canEditFixed ? '' : 'disabled'}
-                        class="${INPUT_CLS} !py-1.5 !px-1.5 !text-xs text-center font-bold ${
-                          canEditFixed ? '' : 'text-mate-ink cursor-not-allowed'
-                        }"
-                        value="${escapeHtml(row.retest)}"
-                        oninput="updateFixedField('cutlines.${idx}.retest', this.value)"
-                      />
-                    </td>
-                    <td class="border border-stone-300 p-0">
-                      <input
-                        type="text"
-                        ${canEditFixed ? '' : 'disabled'}
-                        class="${INPUT_CLS} !py-1.5 !px-1.5 !text-xs text-center ${
-                          canEditFixed ? '' : 'text-mate-ink cursor-not-allowed'
-                        }"
-                        value="${escapeHtml(row.reretest)}"
-                        oninput="updateFixedField('cutlines.${idx}.reretest', this.value)"
-                      />
-                    </td>
-                  </tr>
-                `
-                  )
-                  .join('')}
-              </tbody>
-            </table>
-          </div>
-        </div>
-      `;
-
-      // 5. 지난숙제 Card
-      const hw = p.lastHomework || {
-        grammar: '',
-        practical: '',
-        reading: '',
-      };
-
-      const lastHomeworkCardHtml = `
-        <div class="rounded-2xl bg-white border border-mate-border p-4 sm:p-5 shadow-2xs h-full">
-          <div class="flex items-center justify-between gap-2 mb-3">
-            <h4 class="text-sm font-extrabold text-mate-ink flex items-center gap-2">
-              <span class="w-2 h-2 rounded-full bg-mate-green"></span>
-              지난숙제
-            </h4>
-            <span class="text-[11px] font-semibold text-mate-green bg-mate-greenSoft px-2 py-0.5 rounded-md">개인 입력</span>
-          </div>
-          <div class="space-y-2.5">
-            <div class="flex items-center gap-2">
-              <label class="w-11 shrink-0 text-xs font-bold text-mate-muted whitespace-nowrap">문법</label>
-              <input
-                type="text"
-                class="${INPUT_CLS} flex-1 min-w-0 border border-stone-300 rounded-sm bg-white !py-1 !px-2 !text-xs"
-                value="${escapeHtml(hw.grammar)}"
-                oninput="updatePersonalField('lastHomework.grammar', this.value)"
-              />
-            </div>
-            <div class="flex items-center gap-2">
-              <label class="w-11 shrink-0 text-xs font-bold text-mate-muted whitespace-nowrap">실전</label>
-              <input
-                type="text"
-                class="${INPUT_CLS} flex-1 min-w-0 border border-stone-300 rounded-sm bg-white !py-1 !px-2 !text-xs"
-                value="${escapeHtml(hw.practical)}"
-                oninput="updatePersonalField('lastHomework.practical', this.value)"
-              />
-            </div>
-            <div class="flex items-center gap-2">
-              <label class="w-11 shrink-0 text-xs font-bold text-mate-muted whitespace-nowrap">독해</label>
-              <input
-                type="text"
-                class="${INPUT_CLS} flex-1 min-w-0 border border-stone-300 rounded-sm bg-white !py-1 !px-2 !text-xs"
-                value="${escapeHtml(hw.reading)}"
-                oninput="updatePersonalField('lastHomework.reading', this.value)"
-              />
-            </div>
-          </div>
-        </div>
-      `;
-
-      // Track-specific second/third row cards
-      if (trackId === 'elementary') {
-        html += `
-          <div class="grid grid-cols-1 md:grid-cols-[minmax(240px,280px)_minmax(0,1fr)] gap-4 items-stretch">
-            <div>${teachersCardHtml}</div>
-            <div class="min-w-0">${cutlineCardHtml}</div>
-          </div>
-        `;
-      } else if (trackId === 'prehigh') {
-        html += `
-          <div class="grid grid-cols-1 md:grid-cols-[minmax(240px,280px)_minmax(0,1fr)] gap-4 items-stretch">
-            <div>${teachersCardHtml}</div>
-            <div class="min-w-0">${cutlineCardHtml}</div>
-          </div>
-          <div>${lastHomeworkCardHtml}</div>
-        `;
-      } else if (trackId === 'high') {
-        html += `
-          <div class="grid grid-cols-1 md:grid-cols-[minmax(240px,280px)_minmax(0,1fr)] gap-4 items-stretch">
-            <div>${teachersCardHtml}</div>
-            <div class="min-w-0">${lastHomeworkCardHtml}</div>
-          </div>
-        `;
-      }
-
-      container.innerHTML = html;
-    }
-
-    // Field binding helpers
-    function updatePersonalField(pathStr, value) {
-      const track = state.tracks[state.activeTrack];
-      const parts = pathStr.split('.');
-      let target = track.personal;
-      for (let i = 0; i < parts.length - 1; i++) {
-        if (!target[parts[i]]) target[parts[i]] = {};
-        target = target[parts[i]];
-      }
-      target[parts[parts.length - 1]] = value;
-      renderPreviewSheet();
-    }
-
-    function updateFixedField(pathStr, value) {
-      const track = state.tracks[state.activeTrack];
-      const parts = pathStr.split('.');
-      let target = track.fixed;
-      for (let i = 0; i < parts.length - 1; i++) {
-        if (!target[parts[i]]) target[parts[i]] = {};
-        target = target[parts[i]];
-      }
-      target[parts[parts.length - 1]] = value;
-      renderPreviewSheet();
-    }
-
-    // Render live preview sheet (#ot-preview-sheet) for the selected course track
-    function renderPreviewSheet() {
-      const trackId = state.activeTrack;
-      const data = state.tracks[trackId];
-      const p = data.personal;
-      const f = data.fixed;
-      const sheetEl = document.getElementById('ot-preview-sheet');
-      const captionEl = document.getElementById('preview-track-caption');
-
-      if (!sheetEl) return;
-
-      if (captionEl) {
-        captionEl.textContent = `· ${data.title} (${data.pdfName})`;
-      }
-
-      if (trackId === 'elementary') {
-        sheetEl.innerHTML = `
-          <!-- Header Banner -->
-          <div class="flex flex-wrap items-center justify-between gap-2 border-b-2 border-gray-900 pb-3 mb-3.5">
-            <div>
-              <div class="text-[11px] font-bold tracking-wider text-mate-green uppercase">IMPACT7 · 초중등 OT 써머리노트</div>
-              <h2 class="text-xl font-extrabold text-gray-900 tracking-tight">
-                ${escapeHtml(p.studentName || '학생명')} <span class="text-sm font-semibold text-gray-600">OT 요약노트</span>
-              </h2>
-            </div>
-            <div class="text-right text-xs">
-              <span class="inline-block px-2.5 py-1 rounded-md bg-gray-100 border border-gray-300 font-bold text-gray-800">
-                ${escapeHtml(formatClassAndRoom(p))} · 담임 ${escapeHtml(p.homeroom)}
-              </span>
-            </div>
-          </div>
-
-          <!-- 학생 정보 & 시간표 -->
-          <div class="grid grid-cols-1 md:grid-cols-12 gap-3 mb-3.5 items-stretch">
-            <div class="md:col-span-5 flex flex-col">
-              <div class="text-xs font-extrabold text-gray-900 mb-1">학생 정보</div>
-              <table class="w-full ot-table flex-1 h-full">
-                <tbody>
-                  <tr>
-                    <th class="w-20 text-center">이름</th>
-                    <td class="font-semibold">${escapeHtml(p.studentName || '-')}</td>
-                  </tr>
-                  <tr>
-                    <th class="text-center">반</th>
-                    <td class="font-semibold">${escapeHtml(p.className || '-')}</td>
-                  </tr>
-                  <tr>
-                    <th class="text-center">담임</th>
-                    <td class="font-semibold">${escapeHtml(p.homeroom || '-')}</td>
-                  </tr>
-                  <tr>
-                    <th class="text-center">강의실</th>
-                    <td class="font-semibold">${escapeHtml(p.classroom || '-')}</td>
-                  </tr>
-                </tbody>
-              </table>
-            </div>
-
-            <div class="md:col-span-7 flex flex-col">
-              <div class="text-xs font-extrabold text-gray-900 mb-1">시간표 (${escapeHtml(p.day1Label)} / ${escapeHtml(p.day2Label)})</div>
-              <table class="w-full ot-table flex-1 h-full text-center">
-                <thead>
-                  <tr>
-                    <th class="w-16">교시</th>
-                    <th>${escapeHtml(p.day1Label)}</th>
-                    <th>${escapeHtml(p.day2Label)}</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  <tr>
-                    <th>1교시</th>
-                    <td>${escapeHtml(p.timetable.p1Day1)}</td>
-                    <td>${escapeHtml(p.timetable.p1Day2)}</td>
-                  </tr>
-                  <tr>
-                    <th>2교시</th>
-                    <td>${escapeHtml(p.timetable.p2Day1)}</td>
-                    <td>${escapeHtml(p.timetable.p2Day2)}</td>
-                  </tr>
-                  <tr>
-                    <th>3교시</th>
-                    <td>${escapeHtml(p.timetable.p3Day1)}</td>
-                    <td>${escapeHtml(p.timetable.p3Day2)}</td>
-                  </tr>
-                </tbody>
-              </table>
-            </div>
-          </div>
-
-          <!-- 영역별 선생님 & 컷트라인 -->
-          <div class="grid grid-cols-1 md:grid-cols-12 gap-3 mb-3.5 items-stretch">
-            <div class="md:col-span-5 flex flex-col">
-              <div class="text-xs font-extrabold text-gray-900 mb-1">영역별 선생님</div>
-              <table class="w-full ot-table flex-1 h-full">
-                <tbody>
-                  <tr>
-                    <th class="w-20 text-center">독해</th>
-                    <td class="text-center font-semibold">${escapeHtml(p.teachers.reading)}</td>
-                  </tr>
-                  <tr>
-                    <th class="text-center">문법</th>
-                    <td class="text-center font-semibold">${escapeHtml(p.teachers.grammar)}</td>
-                  </tr>
-                  <tr>
-                    <th class="text-center">실전</th>
-                    <td class="text-center font-semibold">${escapeHtml(p.teachers.practical)}</td>
-                  </tr>
-                </tbody>
-              </table>
-            </div>
-
-            <div class="md:col-span-7 flex flex-col">
-              <div class="text-xs font-extrabold text-gray-900 mb-1">컷트라인</div>
-              <table class="w-full ot-table flex-1 h-full text-center">
-                <thead>
-                  <tr>
-                    <th class="w-16">구분</th>
-                    <th>본시</th>
-                    <th>재시</th>
-                    <th>재재시</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  ${f.cutlines
-                    .map(
-                      (row) => `
-                    <tr>
-                      <th>${escapeHtml(row.subject)}</th>
-                      <td>${escapeHtml(row.main)}</td>
-                      <td>${escapeHtml(row.retest)}</td>
-                      <td>${escapeHtml(row.reretest)}</td>
-                    </tr>
-                  `
-                    )
-                    .join('')}
-                </tbody>
-              </table>
-            </div>
-          </div>
-
-          <!-- 기반학습 -->
-          <div class="mb-3.5">
-            <div class="text-xs font-extrabold text-gray-900 mb-1">기반학습</div>
-            <table class="w-full ot-table table-fixed">
-              <thead>
-                <tr>
-                  <th class="w-1/5 text-center">구분</th>
-                  <th class="w-2/5 text-center">내용</th>
-                  <th class="w-2/5 text-center">범위</th>
-                </tr>
-              </thead>
-              <tbody>
-                ${f.baseStudy
-                  .map(
-                    (b) => `
-                  <tr>
-                    <th class="text-center">${escapeHtml(b.category)}</th>
-                    <td class="text-center font-medium">${escapeHtml(b.content)}</td>
-                    <td class="text-center">${nl2br(b.range)}</td>
-                  </tr>
-                `
-                  )
-                  .join('')}
-              </tbody>
-            </table>
-          </div>
-
-          <!-- 듣기 숙제 -->
-          <div class="rounded-lg border border-gray-800 bg-gray-50 px-3.5 py-2">
-            <div class="text-xs font-extrabold text-gray-900 mb-0.5">듣기 숙제</div>
-            <div class="text-xs text-gray-800 font-medium">${escapeHtml(f.listeningHomework)}</div>
-            ${renderListeningGuideBlock(f.blogUrl, state.tracks.prehigh.fixed)}
-          </div>
-        `;
-      } else if (trackId === 'high') {
-        sheetEl.innerHTML = `
-          <!-- Header Banner -->
-          <div class="flex flex-wrap items-center justify-between gap-2 border-b-2 border-gray-900 pb-3 mb-3.5">
-            <div>
-              <div class="text-[11px] font-bold tracking-wider text-mate-green uppercase">IMPACT7 · 고등 OT 써머리노트</div>
-              <h2 class="text-xl font-extrabold text-gray-900 tracking-tight">
-                ${escapeHtml(p.studentName || '학생명')} <span class="text-sm font-semibold text-gray-600">OT 요약노트</span>
-              </h2>
-            </div>
-            <div class="text-right text-xs">
-              <span class="inline-block px-2.5 py-1 rounded-md bg-gray-100 border border-gray-300 font-bold text-gray-800">
-                ${escapeHtml(formatClassAndRoom(p))} · 담임 ${escapeHtml(p.homeroom)}
-              </span>
-            </div>
-          </div>
-
-          <!-- 반/담임 & 시간표 -->
-          <div class="grid grid-cols-1 md:grid-cols-12 gap-3 mb-3.5">
-            <div class="md:col-span-5">
-              <div class="text-xs font-extrabold text-gray-900 mb-1">반/담임</div>
-              <table class="w-full ot-table">
-                <tbody>
-                  <tr>
-                    <th class="w-20 text-center">반</th>
-                    <td class="font-semibold">${escapeHtml(p.className || '-')}</td>
-                  </tr>
-                  <tr>
-                    <th class="text-center">강의실</th>
-                    <td class="font-semibold">${escapeHtml(p.classroom || '-')}</td>
-                  </tr>
-                  <tr>
-                    <th class="text-center">담임</th>
-                    <td class="font-semibold">${escapeHtml(p.homeroom)}</td>
-                  </tr>
-                  <tr>
-                    <th class="text-center">시간</th>
-                    <td class="font-bold text-mate-greenDark">${escapeHtml(p.classTime)}</td>
-                  </tr>
-                </tbody>
-              </table>
-            </div>
-
-            <div class="md:col-span-7">
-              <div class="text-xs font-extrabold text-gray-900 mb-1">시간표 (${escapeHtml(p.day1Label)} / ${escapeHtml(p.day2Label)})</div>
-              <table class="w-full ot-table text-center">
-                <thead>
-                  <tr>
-                    <th class="w-16">교시</th>
-                    <th>${escapeHtml(p.day1Label)}</th>
-                    <th>${escapeHtml(p.day2Label)}</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  <tr>
-                    <th>1교시</th>
-                    <td>${escapeHtml(p.timetable.p1Day1)}</td>
-                    <td>${escapeHtml(p.timetable.p1Day2)}</td>
-                  </tr>
-                  <tr>
-                    <th>2교시</th>
-                    <td>${escapeHtml(p.timetable.p2Day1)}</td>
-                    <td>${escapeHtml(p.timetable.p2Day2)}</td>
-                  </tr>
-                  <tr>
-                    <th>3교시</th>
-                    <td>${escapeHtml(p.timetable.p3Day1)}</td>
-                    <td>${escapeHtml(p.timetable.p3Day2)}</td>
-                  </tr>
-                </tbody>
-              </table>
-            </div>
-          </div>
-
-          <!-- 영역별 선생님 & 지난숙제 -->
-          <div class="grid grid-cols-1 md:grid-cols-12 gap-3 mb-3.5">
-            <div class="md:col-span-4">
-              <div class="text-xs font-extrabold text-gray-900 mb-1">영역별 선생님</div>
-              <table class="w-full ot-table">
-                <tbody>
-                  <tr>
-                    <th class="w-16 text-center">독해</th>
-                    <td class="text-center font-semibold">${escapeHtml(p.teachers.reading)}</td>
-                  </tr>
-                  <tr>
-                    <th class="text-center">문법</th>
-                    <td class="text-center font-semibold">${escapeHtml(p.teachers.grammar)}</td>
-                  </tr>
-                  <tr>
-                    <th class="text-center">실전</th>
-                    <td class="text-center font-semibold">${escapeHtml(p.teachers.practical)}</td>
-                  </tr>
-                </tbody>
-              </table>
-            </div>
-
-            <div class="md:col-span-8">
-              <div class="text-xs font-extrabold text-gray-900 mb-1">지난숙제</div>
-              <table class="w-full ot-table">
-                <tbody>
-                  <tr>
-                    <th class="w-16 text-center">문법</th>
-                    <td>${escapeHtml(p.lastHomework.grammar)}</td>
-                  </tr>
-                  <tr>
-                    <th class="text-center">실전</th>
-                    <td>${escapeHtml(p.lastHomework.practical)}</td>
-                  </tr>
-                  <tr>
-                    <th class="text-center">독해</th>
-                    <td>${escapeHtml(p.lastHomework.reading)}</td>
-                  </tr>
-                </tbody>
-              </table>
-            </div>
-          </div>
-
-          <!-- 어휘 테스트 기준 -->
-          <div class="mb-3.5">
-            <div class="text-xs font-extrabold text-gray-900 mb-1">어휘 테스트 기준</div>
-            <table class="w-full ot-table">
-              <tbody>
-                ${f.vocabCriteria
-                  .map(
-                    (v) => `
-                  <tr>
-                    <th class="w-14 text-center">${escapeHtml(v.level)}</th>
-                    <td>${escapeHtml(v.spec)}</td>
-                    <td class="w-16 text-center font-bold">${escapeHtml(v.cut)}</td>
-                    <td class="w-24 text-center font-semibold">${escapeHtml(v.synonym)}</td>
-                  </tr>
-                `
-                  )
-                  .join('')}
-              </tbody>
-            </table>
-          </div>
-
-          <!-- 테스트 시간 -->
-          <div class="mb-3.5 rounded-lg border border-gray-800 bg-gray-50 px-3.5 py-2">
-            <div class="text-xs font-extrabold text-gray-900 mb-1">테스트 시간</div>
-            <div class="text-xs text-gray-800 space-y-0.5">
-              ${f.testTimes.map((t) => `<div class="font-medium">${escapeHtml(t)}</div>`).join('')}
-            </div>
-          </div>
-
-          <!-- 학원규정 -->
-          <div class="rounded-lg border border-gray-900 bg-white px-3.5 py-2.5">
-            <div class="text-xs font-extrabold text-gray-900 mb-1.5">${escapeHtml(f.rulesTitle)}</div>
-            <div class="space-y-1.5 text-xs text-gray-800">
-              ${f.rules.map((r) => `<p class="font-medium leading-relaxed">${nl2br(r)}</p>`).join('')}
-            </div>
-          </div>
-        `;
-      } else if (trackId === 'prehigh') {
-        sheetEl.innerHTML = `
-          <!-- Header Banner -->
-          <div class="flex flex-wrap items-center justify-between gap-2 border-b-2 border-gray-900 pb-3 mb-3.5">
-            <div>
-              <div class="text-[11px] font-bold tracking-wider text-mate-green uppercase">IMPACT7 · 예비고 OT 써머리노트</div>
-              <h2 class="text-xl font-extrabold text-gray-900 tracking-tight">
-                ${escapeHtml(p.studentName || '학생명')} <span class="text-sm font-semibold text-gray-600">OT 요약노트</span>
-              </h2>
-            </div>
-            <div class="flex flex-wrap items-center gap-2 text-xs">
-              <span class="inline-block px-2.5 py-1 rounded-md bg-mate-greenSoft border border-mate-green/30 font-bold text-mate-greenDark">
-                등하원 출석 입력 번호: ${escapeHtml(p.attendanceCode)}
-              </span>
-            </div>
-          </div>
-
-          <!-- 지난숙제 -->
-          <div class="mb-3.5">
-            <div class="text-xs font-extrabold text-gray-900 mb-1">지난숙제</div>
-            <table class="w-full ot-table">
-              <tbody>
-                <tr>
-                  <th class="w-16 text-center">문법</th>
-                  <td>${escapeHtml(p.lastHomework.grammar)}</td>
-                </tr>
-                <tr>
-                  <th class="text-center">실전</th>
-                  <td>${escapeHtml(p.lastHomework.practical)}</td>
-                </tr>
-                <tr>
-                  <th class="text-center">독해</th>
-                  <td>${escapeHtml(p.lastHomework.reading)}</td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
-
-          <!-- 반/담임 & 시간표 -->
-          <div class="grid grid-cols-1 md:grid-cols-12 gap-3 mb-3.5">
-            <div class="md:col-span-5">
-              <div class="text-xs font-extrabold text-gray-900 mb-1">반/담임</div>
-              <table class="w-full ot-table">
-                <tbody>
-                  <tr>
-                    <th class="w-20 text-center">반</th>
-                    <td class="font-semibold">${escapeHtml(p.className || '-')}</td>
-                  </tr>
-                  <tr>
-                    <th class="text-center">강의실</th>
-                    <td class="font-semibold">${escapeHtml(p.classroom || '-')}</td>
-                  </tr>
-                  <tr>
-                    <th class="text-center">담임</th>
-                    <td class="font-semibold">${escapeHtml(p.homeroom)}</td>
-                  </tr>
-                  <tr>
-                    <th class="text-center">시간</th>
-                    <td class="font-bold text-mate-greenDark">${escapeHtml(p.classTime)}</td>
-                  </tr>
-                </tbody>
-              </table>
-            </div>
-
-            <div class="md:col-span-7">
-              <div class="text-xs font-extrabold text-gray-900 mb-1">시간표 (${escapeHtml(p.day1Label)} / ${escapeHtml(p.day2Label)})</div>
-              <table class="w-full ot-table text-center">
-                <thead>
-                  <tr>
-                    <th class="w-16">교시</th>
-                    <th>${escapeHtml(p.day1Label)}</th>
-                    <th>${escapeHtml(p.day2Label)}</th>
-                    <th>구분</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  <tr>
-                    <th>1교시</th>
-                    <td>${escapeHtml(p.timetable.p1Day1)}</td>
-                    <td>${escapeHtml(p.timetable.p1Day2)}</td>
-                    <td>${escapeHtml(p.timetable.p1Day3)}</td>
-                  </tr>
-                  <tr>
-                    <th>2교시</th>
-                    <td>${escapeHtml(p.timetable.p2Day1)}</td>
-                    <td>${escapeHtml(p.timetable.p2Day2)}</td>
-                    <td>${escapeHtml(p.timetable.p2Day3)}</td>
-                  </tr>
-                  <tr>
-                    <th>3교시</th>
-                    <td>${escapeHtml(p.timetable.p3Day1)}</td>
-                    <td>${escapeHtml(p.timetable.p3Day2)}</td>
-                    <td>${escapeHtml(p.timetable.p3Day3)}</td>
-                  </tr>
-                </tbody>
-              </table>
-            </div>
-          </div>
-
-          <!-- 영역별 선생님 & 컷트라인 -->
-          <div class="grid grid-cols-1 md:grid-cols-12 gap-3 mb-3.5">
-            <div class="md:col-span-4">
-              <div class="text-xs font-extrabold text-gray-900 mb-1">영역별 선생님</div>
-              <table class="w-full ot-table">
-                <tbody>
-                  <tr>
-                    <th class="w-16 text-center">문법</th>
-                    <td class="text-center font-semibold">${escapeHtml(p.teachers.grammar)}</td>
-                  </tr>
-                  <tr>
-                    <th class="text-center">독해</th>
-                    <td class="text-center font-semibold">${escapeHtml(p.teachers.reading)}</td>
-                  </tr>
-                  <tr>
-                    <th class="text-center">실전</th>
-                    <td class="text-center font-semibold">${escapeHtml(p.teachers.practical)}</td>
-                  </tr>
-                </tbody>
-              </table>
-            </div>
-
-            <div class="md:col-span-8">
-              <div class="text-xs font-extrabold text-gray-900 mb-1">컷트라인</div>
-              <table class="w-full ot-table text-center">
-                <thead>
-                  <tr>
-                    <th class="w-16">구분</th>
-                    <th>본시</th>
-                    <th>재시</th>
-                    <th>재재시</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  ${f.cutlines
-                    .map(
-                      (row) => `
-                    <tr>
-                      <th>${escapeHtml(row.subject)}</th>
-                      <td>${escapeHtml(row.main)}</td>
-                      <td>${escapeHtml(row.retest)}</td>
-                      <td>${escapeHtml(row.reretest)}</td>
-                    </tr>
-                  `
-                    )
-                    .join('')}
-                </tbody>
-              </table>
-            </div>
-          </div>
-
-          <!-- 기반학습 -->
-          <div class="mb-3.5">
-            <div class="text-xs font-extrabold text-gray-900 mb-1">기반학습</div>
-            <table class="w-full ot-table">
-              <thead>
-                <tr>
-                  <th class="w-16 text-center">구분</th>
-                  <th class="w-40 text-center">내용</th>
-                  <th class="text-center">범위</th>
-                </tr>
-              </thead>
-              <tbody>
-                ${f.baseStudy
-                  .map(
-                    (b) => `
-                  <tr>
-                    <th class="text-center">${escapeHtml(b.category)}</th>
-                    <td class="text-center font-medium">${nl2br(b.content)}</td>
-                    <td>${nl2br(b.range)}</td>
-                  </tr>
-                `
-                  )
-                  .join('')}
-              </tbody>
-            </table>
-          </div>
-
-          <!-- 듣기 숙제 -->
-          <div class="rounded-lg border border-gray-800 bg-gray-50 px-3.5 py-2">
-            <div class="text-xs font-extrabold text-gray-900 mb-0.5">듣기 숙제</div>
-            <div class="text-xs text-gray-800 font-medium">${escapeHtml(f.listeningHomework)}</div>
-            ${renderListeningGuideBlock(f.blogUrl, f)}
-          </div>
-        `;
-      }
-    }
-
-    // Initialize application on DOM load
     document.addEventListener('DOMContentLoaded', () => {
       renderSidebar();
       syncCourseRadios();
