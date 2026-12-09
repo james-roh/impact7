@@ -1821,6 +1821,9 @@
           </div>
         `;
       }
+
+      // 미리보기 제목의 "시간표 (요일 / 요일)" 표기를 "시간표"로 통일
+      sheetEl.innerHTML = sheetEl.innerHTML.replace(/시간표 \([^)]*\)/g, '시간표');
     }
 
     // Initialize application on DOM load
