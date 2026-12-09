@@ -169,17 +169,6 @@
     html.print-mode #ot-preview-sheet .rounded-xl.border.border-gray-300.sm\:p-4 {
       padding: 6px !important;
     }
-
-    /* ===== 예비고 미리보기 여백 조정 ===== */
-    /* 반/담임, 영역별 선생님: 왼쪽 여백을 주어 오른쪽으로 이동 */
-    #ot-preview-sheet.is-prehigh .md\:col-span-5 {
-      margin-left: 1.25rem;
-    }
-    /* 지난숙제, 기반학습: 좌우 같은 여백을 주어 가운데 정렬 */
-    #ot-preview-sheet.is-prehigh > .mb-3\.5 {
-      padding-left: 1.25rem;
-      padding-right: 1.25rem;
-    }
   </style>
 </head>
 <body class="bg-mate-bg text-mate-ink antialiased selection:bg-mate-accent/50">
@@ -1779,9 +1768,6 @@
 
       // 미리보기 제목의 "시간표 (요일 / 요일)" 표기를 "시간표"로 통일
       sheetEl.innerHTML = sheetEl.innerHTML.replace(/시간표 \([^)]*\)/g, '시간표');
-
-      // 예비고일 때만 여백 조정용 클래스 부여
-      sheetEl.classList.toggle('is-prehigh', trackId === 'prehigh');
     }
 
     // Initialize application on DOM load
