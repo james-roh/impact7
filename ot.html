@@ -127,6 +127,25 @@
     html.print-mode #ot-preview-sheet [class~="md:col-span-5"] { grid-column: span 5 / span 5 !important; }
     html.print-mode #ot-preview-sheet [class~="md:col-span-7"] { grid-column: span 7 / span 7 !important; }
     html.print-mode #ot-preview-sheet [class~="md:col-span-8"] { grid-column: span 8 / span 8 !important; }
+        /* ===== 한 페이지 강제: 넘치는 내용이 2페이지를 만들지 않도록 차단 ===== */
+    html.print-mode,
+    html.print-mode body {
+      height: auto !important;
+      overflow: visible !important;
+    }
+
+    html.print-mode #print-area-wrapper {
+      overflow: hidden !important;
+    }
+
+    html.print-mode #ot-preview-sheet {
+      overflow: hidden !important;
+      break-inside: avoid !important;
+      page-break-inside: avoid !important;
+      break-after: avoid !important;
+      page-break-after: avoid !important;
+      margin-bottom: 0 !important;
+    }
   </style>
 </head>
 <body class="bg-mate-bg text-mate-ink antialiased selection:bg-mate-accent/50">
@@ -861,8 +880,9 @@
     const PRINT_PAGE_HEIGHT_MM = 297 - 16;   // 281mm
     const PRINT_PAGE_WIDTH_MM = 210 - 16;    // 194mm
     const MM_TO_PX = 96 / 25.4;
+    const PRINT_SAFETY_RATIO = 0.96;         // 여유 4% (브라우저별 오차 흡수)
 
-    // 인쇄 직전: 인쇄 모드 적용 → 인쇄 폭으로 고정 → 높이 측정 → 한 장을 넘으면 축소
+    // 인쇄 직전: 인쇄 모드 적용 → 인쇄 폭 고정 → 축소 비율 계산 → 결과 높이 재확인
     function preparePrintLayout() {
       const sheetEl = document.getElementById('ot-preview-sheet');
       if (!sheetEl) return;
@@ -871,10 +891,19 @@
       sheetEl.style.width = PRINT_PAGE_WIDTH_MM + 'mm';
       sheetEl.style.zoom = '1';
 
-      const contentPx = sheetEl.getBoundingClientRect().height;
-      const maxPx = PRINT_PAGE_HEIGHT_MM * MM_TO_PX * 0.98; // 여유 2%
-      const scale = Math.min(1, maxPx / contentPx);
+      const maxPx = PRINT_PAGE_HEIGHT_MM * MM_TO_PX * PRINT_SAFETY_RATIO;
+
+      // 1차: 원래 높이 측정 후 비율 계산
+      const naturalPx = sheetEl.getBoundingClientRect().height;
+      let scale = Math.min(1, maxPx / naturalPx);
       sheetEl.style.zoom = String(scale);
+
+      // 2차: 축소 후 실제 높이를 다시 확인해 넘치면 한 번 더 보정
+      const scaledPx = sheetEl.getBoundingClientRect().height;
+      if (scaledPx > maxPx) {
+        scale = scale * (maxPx / scaledPx);
+        sheetEl.style.zoom = String(scale);
+      }
     }
 
     // 인쇄 후: 인쇄 모드와 임시 크기/축소를 원상복구
