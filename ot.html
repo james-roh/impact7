@@ -309,8 +309,7 @@
             <div class="no-print flex flex-wrap items-center justify-between gap-3 mb-3 px-1">
               <div class="flex items-center gap-2">
                 <span class="inline-block w-2.5 h-2.5 rounded-full bg-mate-green"></span>
-                <h3 class="text-sm sm:text-base font-extrabold text-mate-ink">미리보기</h3>
-                <span id="preview-track-caption" class="text-xs font-medium text-mate-muted"></span>
+                               <h3 class="text-sm sm:text-base font-extrabold text-mate-ink">미리보기</h3>
               </div>
             </div>
 
@@ -1099,11 +1098,6 @@
               <span class="w-2 h-2 rounded-full bg-mate-green"></span>
               컷트라인
             </h4>
-            <span class="text-[11px] font-semibold ${
-              canEditFixed ? 'text-emerald-700 bg-emerald-100' : 'text-mate-muted bg-stone-100'
-            } px-2 py-0.5 rounded-md">
-              ${canEditFixed ? '수정 가능' : '고정 템플릿'}
-            </span>
           </div>
           <div class="overflow-x-auto">
             <table class="w-full text-xs border-collapse text-center">
@@ -1276,9 +1270,7 @@
 
       if (!sheetEl) return;
 
-      if (captionEl) {
-        captionEl.textContent = `· ${data.title} (${data.pdfName})`;
-      }
+       // (미리보기 파일명 표시 삭제됨)
 
       if (trackId === 'elementary') {
         sheetEl.innerHTML = `
