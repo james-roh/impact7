@@ -102,14 +102,10 @@
     <section class="card">
       <input id="manualTitle" class="manual-title-input" type="text" value="고교선택설명회 2027" maxlength="40">
     </section>
-
     <section class="card">
       <h2>저장된 참석 현황</h2>
       <div id="archiveList"></div>
     </section>
-
-    <!-- 아래 표시 영역 -->
-    <div id="belowArchiveArea"></div>
   </aside>
 
 
@@ -829,69 +825,10 @@ async function onArchive() {
     toast('참석 현황을 저장했습니다.');
   } catch (err) {
     alert('저장하지 못했습니다.\n' + err.message);
-} finally {
+  } finally {
     btn.disabled = false;
   }
 }
-
-function isMovedArchiveItem(item) {
-  return item.savedAt === '2026-10-31 18:02' && Number(item.attended) === 68;
-}
-
-function archiveCardHtml(item, idx) {
-  return `
-    <button type="button" class="archive-item" data-archive-idx="${idx}"
-      style="display:block;width:100%;text-align:left;margin-bottom:8px;padding:10px;border:1px solid #d1d5db;border-radius:8px;background:#fff;cursor:pointer;">
-      <div style="font-weight:700;color:#111827;">${esc(item.savedAt || '')}</div>
-      <div class="hint">${esc(item.savedBy || '')} · 신청 ${item.applied ?? 0}건 · 참석 ${item.attended ?? 0}명</div>
-    </button>
-  `;
-}
-
-function renderArchiveList() {
-  const listEl = $('archiveList');
-  const belowEl = $('belowArchiveArea');
-  if (!listEl || !belowEl) return;
-
-  if (!archiveDocs.length) {
-    listEl.innerHTML = `<div class="hint">저장된 참석 현황이 없습니다.</div>`;
-    belowEl.innerHTML = '';
-    return;
-  }
-
-  const upperItems = [];
-  const lowerItems = [];
-
-  archiveDocs.forEach((item, idx) => {
-    const html = archiveCardHtml(item, idx);
-    if (isMovedArchiveItem(item)) {
-      lowerItems.push(html);
-    } else {
-      upperItems.push(html);
-    }
-  });
-
-  listEl.innerHTML = upperItems.length
-    ? upperItems.join('')
-    : `<div class="hint">상단에 표시할 항목이 없습니다.</div>`;
-
-  belowEl.innerHTML = lowerItems.length
-    ? `<section class="card" style="margin-top:12px;">${lowerItems.join('')}</section>`
-    : '';
-}
-
-document.addEventListener('click', (e) => {
-  const btn = e.target.closest('.archive-item');
-  if (!btn) return;
-  const idx = Number(btn.dataset.archiveIdx);
-  const target = archiveDocs[idx];
-  if (!target) return;
-
-  if ($('archiveView') && $('archiveDialog')) {
-    $('archiveView').innerHTML = `<pre style="white-space:pre-wrap;font-size:12px;">${esc(target.json || JSON.stringify(target, null, 2))}</pre>`;
-    $('archiveDialog').showModal();
-  }
-});
 
 function renderArchiveList() {
   const el = $('archiveList');
