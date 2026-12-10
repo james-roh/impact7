@@ -844,8 +844,8 @@ function renderArchiveList() {
     .slice(0, 1)   // 가장 최근 저장본(68명) 1건만 표시
     .map(a => `
       <button class="btn" data-archive="${esc(a.id)}" style="display:block;width:100%;text-align:left;margin-bottom:6px">
-        <b>저장된 참석 현황</b><br>
-        <span class="hint">${esc(a.savedBy)} · 신청 ${a.applied}건 · 참석 ${a.attended}명</span>
+        <b>고교선택 설명회 2027</b><br>
+        <span class="hint">신청 ${a.applied}건 · 참석 ${a.attended}명</span>
       </button>`).join('');
 }
 
