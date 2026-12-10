@@ -838,6 +838,7 @@ function renderArchiveList() {
   }
   el.innerHTML = [...archiveDocs]
     .sort((a, b) => (b.savedAt || '').localeCompare(a.savedAt || ''))
+    .slice(0, 1)   // 가장 최근 저장본 1건만 표시
     .map(a => `
       <button class="btn" data-archive="${esc(a.id)}" style="display:block;width:100%;text-align:left;margin-bottom:6px">
         <b>${esc(a.savedAt)}</b><br>
