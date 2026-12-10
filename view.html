@@ -17,6 +17,7 @@
   .sidebar { position: sticky; top: 72px; max-height: calc(100vh - 88px); overflow-y: auto; }
   .sidebar .card { font-size: 13px; line-height: 1.6; }
   .main { min-width: 0; }
+  .sidebar-spacer { height: 30vh; }
   .archive-bottom { grid-column: 1 / -1; }
 
   .card { background: #fff; border: 1px solid #e5e7eb; border-radius: 10px; padding: 16px; margin-bottom: 16px; }
@@ -103,6 +104,11 @@
   <section class="card">
     <input id="manualTitle" class="manual-title-input" type="text" value="고교선택설명회 2027" maxlength="40">
   </section>
+  <div class="sidebar-spacer"></div>
+  <section class="card">
+    <h2>저장된 참석 현황</h2>
+    <div id="archiveList"></div>
+  </section>
 </aside>
 
 
@@ -175,11 +181,6 @@
     </div>
 
   </main>
-
-  <section class="card archive-bottom" id="archiveSection">
-    <h2>저장된 참석 현황</h2>
-    <div id="archiveList"></div>
-  </section>
 </div>
 
 <dialog id="addDialog">
