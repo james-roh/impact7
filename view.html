@@ -97,16 +97,21 @@
 
 <div class="layout">
 
-  <!-- 왼쪽: 설명서 영역 -->
-  <aside class="sidebar" id="manualArea">
-    <section class="card">
-      <input id="manualTitle" class="manual-title-input" type="text" value="고교선택설명회 2027" maxlength="40">
-    </section>
-    <section class="card">
-      <h2>저장된 참석 현황</h2>
-      <div id="archiveList"></div>
-    </section>
-  </aside>
+// 기존 renderArchiveList() 예시 (항목들을 모두 #archiveList 안에 렌더링)
+function renderArchiveList() {
+  const el = $('archiveList');
+  if (!el) return;
+  if (!archiveDocs.length) {
+    el.innerHTML = `<div class="hint">저장된 참석 현황이 없습니다.</div>`;
+    return;
+  }
+  el.innerHTML = archiveDocs.map((docItem, idx) => `
+    <button type="button" class="archive-item" data-archive-idx="${idx}" style="display:block;width:100%;text-align:left;margin-bottom:8px;padding:10px;border:1px solid #e5e7eb;border-radius:8px;background:#fff;cursor:pointer;">
+      <div style="font-weight:700;">${esc(docItem.savedAt || '')}</div>
+      <div class="hint">${esc(docItem.savedBy || '')} · 신청 ${docItem.applied || 0}건 · 참석 ${docItem.attended || 0}명</div>
+    </button>
+  `).join('');
+}
 
 
   <!-- 오른쪽: 작업 영역 -->
