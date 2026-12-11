@@ -2,30 +2,22 @@
     // CSS 삽입
     const style = document.createElement('style');
     style.textContent = `
-        body {
-            margin: 0;
-            padding: 0;
-            display: flex;
-        }
-
         .sidebar {
-            width: 220px !important;
-            min-width: 220px !important;
-            height: 100vh !important;
-            min-height: 100vh !important;
+            width: 220px;
+            min-width: 220px;
+            height: 100vh;
             background-color: #D6D2C8;
-            display: flex !important;
-            flex-direction: column !important;
-            padding: 0;
+            display: flex;
+            flex-direction: column;
             box-sizing: border-box;
             position: sticky;
             top: 0;
             flex-shrink: 0;
+            overflow-y: auto;
         }
 
         .sidebar-logo {
             padding: 28px 20px 20px 20px;
-            letter-spacing: -0.3px;
             border-bottom: 1px solid rgba(0,0,0,0.1);
             line-height: 1.4;
         }
@@ -86,15 +78,19 @@
 
         .content-area {
             flex: 1;
-            overflow-y: auto;
-            min-height: 100vh;
-            background-color: #EDEAE3;
             min-width: 0;
+            background-color: #EDEAE3;
+        }
+
+        @media print {
+            .sidebar {
+                display: none !important;
+            }
         }
     `;
     document.head.appendChild(style);
 
-    // 사이드바 HTML 삽입
+    // 사이드바 HTML 생성
     const sidebar = document.createElement('div');
     sidebar.className = 'sidebar';
     sidebar.innerHTML = `
@@ -129,27 +125,29 @@
 
     // 현재 페이지 메뉴 active 표시
     const path = window.location.pathname;
-    if (path.includes('text.html')) {
-        sidebar.querySelector('#menu-admission').classList.add('active');
-    } else if (path.includes('refund.html')) {
-        sidebar.querySelector('#menu-refund').classList.add('active');
-    } else if (path.includes('stock.html')) {
-        sidebar.querySelector('#menu-inventory').classList.add('active');
-    } else if (path.includes('impactmoney.html')) {
-        sidebar.querySelector('#menu-coming3').classList.add('active');
-    } else if (path.includes('schoolinfo.html')) {
-        sidebar.querySelector('#menu-school').classList.add('active');
-    } else if (path.includes('ot.html')) {
-        sidebar.querySelector('#menu-ot').classList.add('active');
+    const activeMap = {
+        'text.html': 'menu-admission',
+        'refund.html': 'menu-refund',
+        'stock.html': 'menu-inventory',
+        'impactmoney.html': 'menu-coming3',
+        'schoolinfo.html': 'menu-school',
+        'ot.html': 'menu-ot'
+    };
+    for (const page in activeMap) {
+        if (path.includes(page)) {
+            sidebar.querySelector('#' + activeMap[page]).classList.add('active');
+            break;
+        }
     }
 
-    // body 첫 번째 자식으로 사이드바 삽입
+    // body 맨 앞에 사이드바 넣고, 나머지 내용은 content-area로 감싸기
     document.addEventListener('DOMContentLoaded', function () {
+        document.body.style.display = 'flex';
+        document.body.style.margin = '0';
         document.body.insertBefore(sidebar, document.body.firstChild);
 
         const contentArea = document.createElement('div');
         contentArea.className = 'content-area';
-        contentArea.style.padding = '0';
 
         while (document.body.children.length > 1) {
             contentArea.appendChild(document.body.children[1]);
