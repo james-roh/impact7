@@ -84,6 +84,22 @@
             font-size: 13px;
         }
 
+        /* 외부 링크: 사이드바 맨 아래에 고정 */
+        .sidebar-external {
+            position: absolute !important;
+            left: 0 !important;
+            right: 0 !important;
+            bottom: 0 !important;
+            padding: 12px;
+            border-top: 1px solid rgba(0,0,0,0.1);
+            background-color: #D6D2C8;
+            box-sizing: border-box;
+        }
+
+        .sidebar-external a {
+            text-decoration: none;
+        }
+
         .content-area {
             flex: 1;
             overflow-y: auto;
@@ -121,6 +137,8 @@
             <div class="sidebar-menu-item" id="menu-ot" onclick="window.location.href='ot.html'">
                 <i class="fas fa-file-lines"></i> OT용 써머리노트
             </div>
+        </div>
+        <div class="sidebar-external">
             <a class="sidebar-menu-item" href="https://dlghdud12331-cloud.github.io/autumn/" target="_blank" rel="noopener noreferrer">
                 <i class="fas fa-envelope"></i> 입학문자 (예비고전용)
             </a>
