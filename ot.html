@@ -8,6 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+KR:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
   <script>
     tailwind.config = {
       theme: {
@@ -170,48 +171,10 @@
       padding: 6px !important;
     }
   </style>
+  <script src="sidebar.js"></script>
 </head>
 <body class="bg-mate-bg text-mate-ink antialiased selection:bg-mate-accent/50">
   <div id="app" class="min-h-screen flex flex-col lg:flex-row">
-    <!-- Mobile Backdrop -->
-    <div
-      id="sidebar-backdrop"
-      class="no-print fixed inset-0 z-30 bg-black/35 hidden lg:hidden"
-      onclick="toggleMobileMenu(false)"
-    ></div>
-
-    <!-- Left Sidebar Navigation -->
-    <aside
-      id="sidebar"
-      class="no-print fixed lg:sticky top-0 left-0 z-40 h-screen w-64 shrink-0 bg-mate-sidebar border-r border-mate-border flex flex-col justify-between transition-transform duration-200 -translate-x-full lg:translate-x-0"
-    >
-      <div class="p-5 overflow-y-auto">
-        <!-- Brand Title -->
-        <div class="mb-7 pt-1">
-          <p class="text-[11px] font-bold tracking-[0.14em] text-mate-green uppercase mb-1">
-            IMPACT7
-          </p>
-          <h1 class="text-[22px] font-extrabold text-mate-greenDark tracking-tight leading-snug">
-            행정업무 MATE
-          </h1>
-        </div>
-
-        <!-- Navigation Menu List -->
-        <nav aria-label="행정업무 메뉴" class="space-y-1.5" id="sidebar-nav">
-          <!-- Rendered dynamically via JS -->
-        </nav>
-      </div>
-
-      <!-- Sidebar Footer -->
-      <div class="p-4 border-t border-mate-border/80 bg-mate-sidebar/90 text-[11px] text-mate-muted">
-        <div class="flex items-center justify-between">
-          <span class="font-semibold text-mate-ink">임팩트7 영어학원</span>
-          <span class="px-1.5 py-0.5 rounded-md bg-white/70 text-[10px] font-medium">OT v1.0</span>
-        </div>
-        <p class="mt-0.5 text-[10.5px]">02-2649-0509 · www.impact7.kr</p>
-      </div>
-    </aside>
-
     <!-- Main Content Area -->
     <main class="flex-1 min-w-0 p-4 sm:p-6 lg:p-8">
       <!-- Top Workspace Header -->
@@ -271,29 +234,6 @@
         <button type="button" onclick="hideToast()" class="text-mate-green hover:underline text-xs font-bold ml-4">닫기</button>
       </div>
 
-      <!-- Placeholder View when a non-OT menu item is clicked -->
-      <section id="other-menu-view" class="no-print hidden">
-        <div class="rounded-2xl bg-white border border-mate-border p-6 sm:p-8 shadow-xs max-w-2xl">
-          <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-mate-accent/35 text-mate-ink text-xs font-bold mb-3">
-            행정업무 MATE 메뉴
-          </div>
-          <h3 id="other-menu-title" class="text-xl font-extrabold text-mate-ink mb-2"></h3>
-          <p class="text-sm text-mate-muted leading-relaxed mb-6">
-            원하시는 업무 메뉴로 언제든 전환할 수 있으며, <strong>OT 용 써머리노트</strong>에서 초중등·고등·예비고 요약노트를 작성하고 인쇄하실 수 있습니다.
-          </p>
-          <button
-            type="button"
-            onclick="selectSidebarMenu('ot_summary')"
-            class="inline-flex items-center gap-2 rounded-xl bg-mate-green hover:bg-mate-greenDark text-white text-sm font-bold px-5 py-2.5 shadow-sm transition"
-          >
-            <span>OT 용 써머리노트 바로가기</span>
-            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M13 7l5 5m0 0l-5 5m5-5H6" />
-            </svg>
-          </button>
-        </div>
-      </section>
-
       <!-- Main OT Summary Note Workspace -->
       <section id="ot-workspace-view">
         <!-- Stacked Workspace: Editor Cards on Top, Live Preview & Print Below -->
@@ -309,7 +249,7 @@
             <div class="no-print flex flex-wrap items-center justify-between gap-3 mb-3 px-1">
               <div class="flex items-center gap-2">
                 <span class="inline-block w-2.5 h-2.5 rounded-full bg-mate-green"></span>
-                               <h3 class="text-sm sm:text-base font-extrabold text-mate-ink">미리보기</h3>
+                <h3 class="text-sm sm:text-base font-extrabold text-mate-ink">미리보기</h3>
               </div>
             </div>
 
@@ -338,18 +278,6 @@
   </div>
 
   <script>
-    /**
-     * Sidebar menu configuration matching the base app menu list cleanly.
-     */
-    const SIDEBAR_ITEMS = [
-      { id: 'sms_generator', label: '입학문자 생성기', icon: 'mail', href: 'text.html' },
-      { id: 'refund_calc', label: '수강료 환불 계산기', icon: 'calc', href: 'refund.html' },
-      { id: 'book_inventory', label: '교재 재고 관리', icon: 'boxes', href: 'stock.html' },
-      { id: 'safe_cash', label: '금고 시재 관리', icon: 'coins', href: 'impactmoney.html' },
-      { id: 'school_roster', label: '학교별 인원 구성', icon: 'cap', href: 'schoolinfo.html' },
-      { id: 'ot_summary', label: 'OT용 써머리노트', icon: 'note', href: 'ot.html' },
-    ];
-
     /**
      * Default datasets extracted from ot_초중등.pdf, ot_고등.pdf, ot_예비고.pdf.
      * Separated into personal/variable fields and fixed template sections.
@@ -738,102 +666,13 @@
       document.getElementById('toast-banner').classList.add('hidden');
     }
 
-    // Mobile drawer toggle
-    function toggleMobileMenu(forceOpen) {
-      const sidebar = document.getElementById('sidebar');
-      const backdrop = document.getElementById('sidebar-backdrop');
-      const isClosed = sidebar.classList.contains('-translate-x-full');
-      const shouldOpen = typeof forceOpen === 'boolean' ? forceOpen : isClosed;
-
-      if (shouldOpen) {
-        sidebar.classList.remove('-translate-x-full');
-        backdrop.classList.remove('hidden');
-      } else {
-        sidebar.classList.add('-translate-x-full');
-        backdrop.classList.add('hidden');
-      }
-    }
-
-    // Sidebar icon SVG generator
-    function getSidebarIcon(iconName, isActive) {
-      const cls = `w-4 h-4 shrink-0 ${isActive ? 'text-mate-ink' : 'text-mate-ink/75'}`;
-      switch (iconName) {
-        case 'mail':
-          return `<svg class="${cls}" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"/></svg>`;
-        case 'calc':
-          return `<svg class="${cls}" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 7h6m0 10v-3m-3 3h.01M9 17h.01M9 14h.01M12 14h.01M15 11h.01M12 11h.01M9 11h.01M7 21h10a2 2 0 002-2V5a2 2 0 00-2-2H7a2 2 0 00-2 2v14a2 2 0 002 2z"/></svg>`;
-        case 'boxes':
-          return `<svg class="${cls}" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"/></svg>`;
-        case 'coins':
-          return `<svg class="${cls}" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>`;
-        case 'cap':
-          return `<svg class="${cls}" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 14l9-5-9-5-9 5 9 5zm0 0l6.16-3.422a12.083 12.083 0 01.665 6.479A11.952 11.952 0 0012 20.055a11.952 11.952 0 00-6.824-2.998 12.078 12.078 0 01.665-6.479L12 14zm-4 6v-7.5l4-2.222"/></svg>`;
-        case 'note':
-        default:
-          return `<svg class="${cls}" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>`;
-      }
-    }
-
-    // Render left sidebar items cleanly like the base app
-    function renderSidebar() {
-      const navEl = document.getElementById('sidebar-nav');
-      const currentPath = window.location.pathname || '';
-      navEl.innerHTML = SIDEBAR_ITEMS.map((item) => {
-        const isPathMatch = item.href && currentPath.includes(item.href);
-        const isSelected = isPathMatch || state.activeSidebarId === item.id;
-        const activeClasses = isSelected
-          ? 'bg-mate-accent text-mate-ink font-bold shadow-2xs'
-          : 'text-mate-ink/85 hover:bg-mate-sidebarHover font-medium';
-
-        return `
-          <button
-            type="button"
-            onclick="selectSidebarMenu('${item.id}')"
-            class="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-[13.5px] transition text-left ${activeClasses}"
-          >
-            ${getSidebarIcon(item.icon, isSelected)}
-            <span class="truncate">${escapeHtml(item.label)}</span>
-          </button>
-        `;
-      }).join('');
-    }
-
-    // Handle sidebar menu selection
+    // Handle menu selection (OT 화면 표시)
     function selectSidebarMenu(menuId) {
-      const clickedItem = SIDEBAR_ITEMS.find((i) => i.id === menuId);
-      const currentPath = window.location.pathname || '';
-
-      if (clickedItem && clickedItem.href && !currentPath.endsWith(clickedItem.href) && menuId !== 'ot_summary') {
-        window.location.href = clickedItem.href;
-        return;
-      }
-
-      if (menuId === 'ot_summary' && clickedItem && clickedItem.href && !currentPath.includes(clickedItem.href) && document.getElementById('ot-workspace-view') === null) {
-        window.location.href = clickedItem.href;
-        return;
-      }
-
+      if (menuId !== 'ot_summary') return;
       state.activeSidebarId = menuId;
-      renderSidebar();
-      toggleMobileMenu(false);
-
-      const otView = document.getElementById('ot-workspace-view');
-      const otherView = document.getElementById('other-menu-view');
-      const titleEl = document.getElementById('workspace-title');
-      const actionsEl = document.getElementById('workspace-actions');
-
-      if (menuId === 'ot_summary') {
-        otView.classList.remove('hidden');
-        otherView.classList.add('hidden');
-        actionsEl.classList.remove('hidden');
-        titleEl.textContent = 'OT용 써머리노트';
-      } else {
-        otView.classList.add('hidden');
-        otherView.classList.remove('hidden');
-        actionsEl.classList.add('hidden');
-        titleEl.textContent = clickedItem ? clickedItem.label : '행정업무 MATE';
-        document.getElementById('other-menu-title').textContent = clickedItem ? clickedItem.label : '';
-      }
+      document.getElementById('ot-workspace-view').classList.remove('hidden');
+      document.getElementById('workspace-actions').classList.remove('hidden');
+      document.getElementById('workspace-title').textContent = 'OT용 써머리노트';
     }
 
     // Switch active course track (elementary / prehigh / high)
@@ -946,9 +785,6 @@
 
     // Trigger print dialog
     function handlePrint() {
-      if (state.activeSidebarId !== 'ot_summary') {
-        selectSidebarMenu('ot_summary');
-      }
       renderPreviewSheet();
       const sheetEl = document.getElementById('ot-preview-sheet');
       const sheetHtml = sheetEl ? sheetEl.innerHTML : '';
@@ -1264,11 +1100,8 @@
       const p = data.personal;
       const f = data.fixed;
       const sheetEl = document.getElementById('ot-preview-sheet');
-      const captionEl = document.getElementById('preview-track-caption');
 
       if (!sheetEl) return;
-
-       // (미리보기 파일명 표시 삭제됨)
 
       if (trackId === 'elementary') {
         sheetEl.innerHTML = `
@@ -1314,7 +1147,7 @@
             </div>
 
             <div class="md:col-span-7 flex flex-col">
-             <div class="text-xs font-extrabold text-gray-900 mb-1">시간표</div>
+              <div class="text-xs font-extrabold text-gray-900 mb-1">시간표</div>
               <table class="w-full ot-table flex-1 h-full text-center">
                 <thead>
                   <tr>
@@ -1770,7 +1603,6 @@
 
     // Initialize application on DOM load
     document.addEventListener('DOMContentLoaded', () => {
-      renderSidebar();
       syncCourseRadios();
       renderEditorForm();
       renderPreviewSheet();
