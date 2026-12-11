@@ -84,17 +84,6 @@
             font-size: 13px;
         }
 
-            <div class="sidebar-menu-item" id="menu-ot" onclick="window.location.href='ot.html'">
-                <i class="fas fa-file-lines"></i> OT용 써머리노트
-            </div>
-        </div>
-        <div class="sidebar-external">
-            <a class="sidebar-menu-item" href="https://dlghdud12331-cloud.github.io/autumn/" target="_blank" rel="noopener noreferrer">
-                <i class="fas fa-envelope"></i> 입학문자 (예비고전용)
-            </a>
-        </div>
-    `;
-
         .content-area {
             flex: 1;
             overflow-y: auto;
@@ -132,8 +121,6 @@
             <div class="sidebar-menu-item" id="menu-ot" onclick="window.location.href='ot.html'">
                 <i class="fas fa-file-lines"></i> OT용 써머리노트
             </div>
-        </div>
-        <div class="sidebar-external">
             <a class="sidebar-menu-item" href="https://dlghdud12331-cloud.github.io/autumn/" target="_blank" rel="noopener noreferrer">
                 <i class="fas fa-envelope"></i> 입학문자 (예비고전용)
             </a>
