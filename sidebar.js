@@ -103,7 +103,7 @@
             <div class="sidebar-menu-item" id="menu-ot" onclick="window.location.href='ot.html'">
                 <i class="fas fa-file-lines"></i> OT용 써머리노트
             </div>
-            <a class="sidebar-menu-item" href="https://dlghdud12331-cloud.github.io/autumn/" target="_blank" rel="noopener noreferrer">
+            <a class="sidebar-menu-item" href="https://dlghdud12331-cloud.github.io/autumn/" target="_blank" rel="noopener noreferrer" style="margin-top: 16px; border-top: 1px solid rgba(0,0,0,0.1); padding-top: 16px;">
                 <i class="fas fa-envelope"></i> 입학문자 (예비고전용)
             </a>
         </div>
