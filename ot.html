@@ -1381,16 +1381,16 @@
           <!-- 어휘 테스트 기준 -->
           <div class="mb-3.5">
             <div class="text-xs font-extrabold text-gray-900 mb-1">어휘 테스트 기준</div>
-            <table class="w-full ot-table">
+            <table class="w-full ot-table vocab-table">
               <tbody>
                 ${f.vocabCriteria
                   .map(
                     (v) => `
                   <tr>
-                    <th class="w-14 text-center">${escapeHtml(v.level)}</th>
-                    <td>${escapeHtml(v.spec)}</td>
-                    <td class="w-16 text-center font-bold">${escapeHtml(v.cut)}</td>
-                    <td class="w-24 text-center font-semibold">${escapeHtml(v.synonym)}</td>
+                    <th class="text-center" style="width:1%; white-space:nowrap;">${escapeHtml(v.level)}</th>
+                    <td class="text-center" style="white-space:nowrap;">${escapeHtml(v.spec)}</td>
+                    <td class="text-center font-bold" style="width:1%; white-space:nowrap;">${escapeHtml(v.cut)}</td>
+                    <td class="text-center font-semibold" style="width:1%; white-space:nowrap;">${escapeHtml(v.synonym)}</td>
                   </tr>
                 `
                   )
