@@ -9,17 +9,17 @@
         }
 
         .sidebar {
-            width: 220px;
-            min-width: 220px;
-            min-height: 100vh;
+            width: 220px !important;
+            min-width: 220px !important;
+            height: 100vh !important;
+            min-height: 100vh !important;
             background-color: #D6D2C8;
-            display: flex;
-            flex-direction: column;
+            display: flex !important;
+            flex-direction: column !important;
             padding: 0;
             box-sizing: border-box;
             position: sticky;
             top: 0;
-            height: 100vh;
             flex-shrink: 0;
         }
 
@@ -64,6 +64,7 @@
             cursor: pointer;
             transition: background-color 0.18s, color 0.18s;
             user-select: none;
+            text-decoration: none;
         }
 
         .sidebar-menu-item:hover {
@@ -81,6 +82,22 @@
             width: 18px;
             text-align: center;
             font-size: 13px;
+        }
+
+        /* 외부 링크: 사이드바 맨 아래에 고정 */
+        .sidebar-external {
+            position: absolute !important;
+            left: 0 !important;
+            right: 0 !important;
+            bottom: 0 !important;
+            padding: 12px;
+            border-top: 1px solid rgba(0,0,0,0.1);
+            background-color: #D6D2C8;
+            box-sizing: border-box;
+        }
+
+        .sidebar-external a {
+            text-decoration: none;
         }
 
         .content-area {
