@@ -1,5 +1,4 @@
 (function () {
-    // CSS 삽입
     const style = document.createElement('style');
     style.textContent = `
         .sidebar {
@@ -15,13 +14,11 @@
             flex-shrink: 0;
             overflow-y: auto;
         }
-
         .sidebar-logo {
             padding: 28px 20px 20px 20px;
             border-bottom: 1px solid rgba(0,0,0,0.1);
             line-height: 1.4;
         }
-
         .sidebar-logo-sub {
             font-size: 11px;
             font-weight: 600;
@@ -29,21 +26,18 @@
             letter-spacing: 0.5px;
             margin-bottom: 2px;
         }
-
         .sidebar-logo-main {
             font-size: 18px;
             font-weight: 800;
             color: #1B6B45;
             letter-spacing: -0.5px;
         }
-
         .sidebar-menu {
             display: flex;
             flex-direction: column;
             padding: 16px 12px;
             gap: 4px;
         }
-
         .sidebar-menu-item {
             display: flex;
             align-items: center;
@@ -58,39 +52,31 @@
             user-select: none;
             text-decoration: none;
         }
-
         .sidebar-menu-item:hover {
             background-color: rgba(0,0,0,0.07);
             color: #2C2C2C;
         }
-
         .sidebar-menu-item.active {
             background-color: #D4BC96;
             color: #1B1B1B;
             font-weight: 700;
         }
-
         .sidebar-menu-item i {
             width: 18px;
             text-align: center;
             font-size: 13px;
         }
-
         .content-area {
             flex: 1;
             min-width: 0;
             background-color: #EDEAE3;
         }
-
         @media print {
-            .sidebar {
-                display: none !important;
-            }
+            .sidebar { display: none !important; }
         }
     `;
     document.head.appendChild(style);
 
-    // 사이드바 HTML 생성
     const sidebar = document.createElement('div');
     sidebar.className = 'sidebar';
     sidebar.innerHTML = `
@@ -123,7 +109,6 @@
         </div>
     `;
 
-    // 현재 페이지 메뉴 active 표시
     const path = window.location.pathname;
     const activeMap = {
         'text.html': 'menu-admission',
@@ -140,7 +125,6 @@
         }
     }
 
-    // body 맨 앞에 사이드바 넣고, 나머지 내용은 content-area로 감싸기
     document.addEventListener('DOMContentLoaded', function () {
         document.body.style.display = 'flex';
         document.body.style.margin = '0';
@@ -148,7 +132,6 @@
 
         const contentArea = document.createElement('div');
         contentArea.className = 'content-area';
-
         while (document.body.children.length > 1) {
             contentArea.appendChild(document.body.children[1]);
         }
