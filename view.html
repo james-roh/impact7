@@ -259,6 +259,32 @@ const DATE_LIKE_RE = /\d{1,2}\s*월\s*\d{1,2}\s*일|\d{1,2}\s*\/\s*\d{1,2}|(오�
 // 연락처처럼 보이는 칸 (01012345678, 010-1234-5678)
 const PHONE_LIKE_RE = /^0\d[\d\-\s]{7,}$/;
 
+// ★ 간담회 일정표 (안내문 기준) — 학교 이름으로 일자·시간을 찾습니다.
+//   일정이 바뀌거나 학교가 추가되면 여기만 고치면 됩니다. date는 '월-일' 형식입니다.
+const EVENT_YEAR = 2026;
+const SCHEDULE = [
+  // 2단지관 - 양지빌딩 5층 (중등)
+  { danji: 2,  date: '12-19', time: '12:00', schools: ['월촌중', '염창중', '염경중'] },
+  { danji: 2,  date: '12-19', time: '1:00',  schools: ['목운중', '양동중', '선유중'] },
+  { danji: 2,  date: '12-26', time: '12:00', schools: ['신목중', '양정중', '영도중'] },
+  // 2단지관 - 양지빌딩 10층 (고등)
+  { danji: 2,  date: '12-19', time: '12:00', schools: ['강서고'] },
+  { danji: 2,  date: '12-19', time: '1:00',  schools: ['경복여고'] },
+  { danji: 2,  date: '12-19', time: '2:00',  schools: ['선유고'] },
+  { danji: 2,  date: '12-19', time: '3:00',  schools: ['한가람고'] },
+  { danji: 2,  date: '12-26', time: '12:00', schools: ['대일고'] },
+  { danji: 2,  date: '12-26', time: '1:00',  schools: ['영일고'] },
+  { danji: 2,  date: '12-26', time: '2:00',  schools: ['양정고'] },
+  { danji: 2,  date: '12-26', time: '3:00',  schools: ['진명여고'] },
+  // 10단지관 - SJ라벨라 6층
+  { danji: 10, date: '12-19', time: '12:00', schools: ['신서중', '봉영여중'] },
+  { danji: 10, date: '12-19', time: '1:00',  schools: ['신남중', '금옥중'] },
+  { danji: 10, date: '12-19', time: '2:00',  schools: ['목일중', '백암고'] },
+  { danji: 10, date: '12-19', time: '3:00',  schools: ['금옥여고', '신목고'] },
+  { danji: 10, date: '12-19', time: '4:00',  schools: ['양천고', '신서고'] }
+];
+
+
 const app = initializeApp(firebaseConfig);
 const auth = getAuth(app);
 const db = getFirestore(app);
@@ -347,13 +373,34 @@ function sessText(n, info) {
   if (!Number(n)) return '미지정';
   return (info[n] && info[n].schedule) || `${n}회차`;
 }
-// 회차 정렬: 중등/고등 → 시간 → 학교(글자) 순
+// 신청 회차에서 학교 이름만 꺼냅니다: 「1:00 경복여고」 → 「경복여고」
+function schoolOfSession(n, info) {
+  return String(info[n]?.schedule || '').replace(/^\s*(오전|오후)?\s*\d{1,2}:\d{2}\s*/, '').trim();
+}
+// 일정표에서 해당 회차의 일자·시간을 찾습니다 (단지 + 학교 이름 기준)
+function slotOf(n, info) {
+  const d = danjiOf(n, info);
+  const school = schoolOfSession(n, info).replace(/\s/g, '');
+  if (!d || !school) return null;
+  return SCHEDULE.find(e => e.danji === d && e.schools.some(s => s.replace(/\s/g, '') === school)) || null;
+}
+// 일자 표시: 「12월 19일 토요일」
+function dateLabel(key) {
+  if (!key) return '일자 미지정 (일정표에 없는 학교 · 확인 필요)';
+  const [m, dd] = key.split('-').map(Number);
+  const w = '일월화수목금토'[new Date(EVENT_YEAR, m - 1, dd).getDay()];
+  return `${m}월 ${dd}일 ${w}요일`;
+}
+// 회차 정렬: 중등/고등 → 시간(일정표 기준) → 학교(글자) 순
 function compareSession(a, b, info) {
+  const ta = slotOf(a, info)?.time || info[a]?.schedule;
+  const tb = slotOf(b, info)?.time || info[b]?.schedule;
   return String(info[a]?.place || '').localeCompare(String(info[b]?.place || ''), 'ko', { numeric: true })
-    || timeKey(info[a]?.schedule) - timeKey(info[b]?.schedule)
+    || timeKey(ta) - timeKey(tb)
     || sessText(a, info).localeCompare(sessText(b, info), 'ko', { numeric: true })
     || a - b;
 }
+
 
 /* ---------- 파싱 ---------- */
 function detectHeader(cells) {
@@ -714,9 +761,9 @@ function renderList(people) {
   const info = currentSessions();
   // 참가 체크는 언제나 할 수 있습니다. (저장 안 된 신청자는 체크할 때 함께 저장)
   const isLocked = () => false;
-
   const sOf = p => Number(p.session) || 0;
   const dOf = p => danjiOf(sOf(p), info);
+  const dayOf = p => slotOf(sOf(p), info)?.date || '';
   const cnt = arr => `재원 ${arr.filter(p => p.isResident).length} / 비재원 ${arr.filter(p => !p.isResident).length} / 참석 ${arr.filter(p => p.attended).length}명`;
 
   // 단지 순서: 2단지 → 10단지 → 단지 미지정
@@ -727,19 +774,30 @@ function renderList(people) {
     if (!rows.length) continue;
     const all = people.filter(p => dOf(p) === d);
 
-    // 단지 안에서 신청 회차(중등/고등 → 시간 → 학교) 순, 미지정은 맨 아래
-    const sessions = [...new Set(rows.map(sOf))]
-      .sort((a, b) => (a === 0) - (b === 0) || compareSession(a, b, info));
+    // 단지 안에서 일자 순 (19일 → 26일 → 일자 미지정)
+    const days = [...new Set(rows.map(dayOf))]
+      .sort((a, b) => (a === '') - (b === '') || a.localeCompare(b));
     let body = '';
-    for (const s of sessions) {
-      const sRows = rows.filter(p => sOf(p) === s).sort(sortFn);
-      const sAll = people.filter(p => sOf(p) === s);
-      const warn = info[s]?.conflict ? '<span class="warn">⚠ 원본에 일시·장소가 다르게 적힌 항목이 있습니다</span>' : '';
-      // 소제목: 「고등 · 1:00 경복여고」, 「중등 · 신서중」
-      const kind = String(info[s]?.place || '').replace(/\d+\s*단지/, '').trim();
-            body += `<tr class="sub-head"><td colspan="7"><b>${kind ? esc(kind) + ' · ' : ''}${esc(sessText(s, info))}</b>${warn}<span class="cnt">${cnt(sAll)}</span></td></tr>`
+    for (const day of days) {
+      const dRows = rows.filter(p => dayOf(p) === day);
+      const dAll = all.filter(p => dayOf(p) === day);
+      body += `<tr class="day-head"><td colspan="7">▶ ${esc(dateLabel(day))}<span class="cnt">${cnt(dAll)}</span></td></tr>`;
 
-        + sRows.map(p => rowHtml(p, info, isLocked(p))).join('');
+      // 일자 안에서 신청 회차(중등/고등 → 시간 → 학교) 순, 미지정은 맨 아래
+      const sessions = [...new Set(dRows.map(sOf))]
+        .sort((a, b) => (a === 0) - (b === 0) || compareSession(a, b, info));
+      for (const s of sessions) {
+        const sRows = dRows.filter(p => sOf(p) === s).sort(sortFn);
+        const sAll = people.filter(p => sOf(p) === s);
+        const warn = info[s]?.conflict ? '<span class="warn">⚠ 원본에 일시·장소가 다르게 적힌 항목이 있습니다</span>' : '';
+        // 소제목: 「고등 · 1:00 경복여고」, 「중등 · 12:00 월촌중」(시간이 없으면 일정표의 시간을 붙임)
+        const kind = String(info[s]?.place || '').replace(/\d+\s*단지/, '').trim();
+        const label = sessText(s, info);
+        const slot = slotOf(s, info);
+        const shown = slot && !/\d{1,2}:\d{2}/.test(label) ? `${slot.time} ${label}` : label;
+        body += `<tr class="sub-head"><td colspan="7"><b>${kind ? esc(kind) + ' · ' : ''}${esc(shown)}</b>${warn}<span class="cnt">${cnt(sAll)}</span></td></tr>`
+          + sRows.map(p => rowHtml(p, info, isLocked(p))).join('');
+      }
     }
 
     html += `
@@ -751,7 +809,6 @@ function renderList(people) {
         <table>
           <thead><tr>
             <th>참가</th><th>구분</th><th>이름</th><th>학교(학년)</th><th>연락처</th><th>신청 회차</th><th>최종 수정자</th>
-
           </tr></thead>
           <tbody>${body}</tbody>
         </table>
