@@ -273,6 +273,9 @@ const DATE_LIKE_RE = /\d{1,2}\s*월\s*\d{1,2}\s*일|\d{1,2}\s*\/\s*\d{1,2}|(오�
 // 연락처처럼 보이는 칸 (01012345678, 010-1234-5678)
 const PHONE_LIKE_RE = /^0\d[\d\-\s]{7,}$/;
 
+// 연락처처럼 보이는 칸 (01012345678, 010-1234-5678)
+const PHONE_LIKE_RE = /^0\d[\d\-\s]{7,}$/;
+
 
 
 const app = initializeApp(firebaseConfig);
@@ -495,6 +498,7 @@ function parseRaw(text) {
   }
 
   assignSessionNumbers(records);
+
 
 
   // 회차별 일시·장소 정보
