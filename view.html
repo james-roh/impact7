@@ -124,7 +124,7 @@
 
       <section class="card" id="adminPanel">
         <h2>원 신청 데이터 입력 및 분석 <span class="hint">(관리자 전용)</span></h2>
-        <textarea id="rawInput" placeholder="신청서 원본을 그대로 붙여넣으세요 (엑셀/구글 시트에서 복사한 탭 구분 데이터).&#10;신청일시(2026-10-25T08:30:07.525Z 형식)가 있는 줄을 신청 데이터로 인식합니다."></textarea>
+        <textarea id="rawInput" placeholder="신청서 원본을 그대로 붙여넣으세요 (엑셀/구글 시트에서 복사한 탭 구분 데이터).&#10;머리글 행(이름·학교·학년·연락처·재원 구분)을 함께 붙여넣으면 열 위치를 자동으로 인식합니다.&#10;신청일시(2026-10-25T08:30:07.525Z 형식)가 있는 줄을 신청 데이터로 인식합니다."></textarea>
         <div class="row">
           <span class="hint">※ 「데이터 분석하기」는 미리보기만 합니다. 「저장하기」를 눌러야 모든 사용자에게 공개됩니다. 테스트/세븐중 데이터는 제외하고, 같은 회차 중복은 최종 신청만 남기며, 여러 회차 중복은 비고에 표시합니다.</span>
           <div>
@@ -236,11 +236,29 @@ const STAFF_DOMAIN = 'impact7.kr';
 // 도메인 밖에서 직원으로 허용할 개별 계정 (보안 규칙의 staff 목록과 반드시 같아야 합니다)
 const EXTRA_STAFF = ['impact7eng@gmail.com'];
 
+// ★ 현재 진행 중인 신청서 구분값 (영문·숫자·_ 만 사용)
+//   이 값이 붙은 데이터만 화면에 표시됩니다.
+//   기존 「고교선택 설명회 2027」 데이터에는 이 값이 없으므로 그대로 보존되고 화면에만 나오지 않습니다.
+//   다음에 또 다른 신청서를 받을 때는 이 값만 새 이름으로 바꾸면 됩니다.
+const ACTIVE_FORM = 'naesin_2026_2';
+
 const EXCLUDE_RE = /테스트|test|sample|샘플|세븐중/i;
 const ISO_RE = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/;
 const MANUAL_TITLE_KEY = 'briefing_manual_title_v1';
 const MANUAL_TITLE_DEFAULT = '내신간담회 2026_2학기';
 const BATCH_LIMIT = 400;
+
+// 머리글 행 인식 규칙 (원본에 머리글이 있으면 열 위치를 자동으로 맞춥니다)
+const HEADER_RULES = {
+  resident: /재원|구분/,
+  name: /이름|성명|학생명/,
+  school: /학교/,
+  grade: /학년/,
+  phone: /연락처|전화|휴대폰|핸드폰/
+};
+// 머리글이 없을 때 쓰는 기본 열 위치 (기존 신청서 형식)
+const DEFAULT_COLS = { resident: 0, name: 1, school: 2, grade: 3, phone: 4 };
+const PLACE_RE = /^(.*?)\s*(고교\s*선택\s*설명회|내신\s*간담회|간담회|설명회)/;
 
 const app = initializeApp(firebaseConfig);
 const auth = getAuth(app);
@@ -252,8 +270,8 @@ provider.setCustomParameters({ prompt: 'select_account' });
 let user = null;
 let isAdmin = false;
 let unsubs = [];
-let rosterDocs = [];   // 신청 명단 (Firestore roster)
-let walkinDocs = [];   // 현장 참석자 (Firestore walkins)
+let rosterDocs = [];   // 신청 명단 (Firestore roster, 현재 신청서만)
+let walkinDocs = [];   // 현장 참석자 (Firestore walkins, 현재 신청서만)
 let meta = { sessions: {}, summary: {} };
 let pending = null;    // 관리자 분석 미리보기 { base, sessions, summary }
 let archiveDocs = [];  // 저장된 참석 현황 목록 (Firestore archives)
@@ -282,13 +300,13 @@ function toast(msg) {
   toast.timer = setTimeout(() => t.classList.remove('show'), 2000);
 }
 function personKey(r) {
-  const name = r.name.replace(/\s/g, '');
+  const name = (r.name || '').replace(/\s/g, '');
   const digits = (r.phone || '').replace(/\D/g, '');
   return digits ? `${name}|${digits}` : `${name}|${(r.school || '').replace(/\s/g, '')}`;
 }
-// 문서 ID: 원래 회차 + 사람 기준 (회차를 바꿔도 ID가 유지되어 출석 기록이 따라감)
+// 문서 ID: 신청서 구분 + 원래 회차 + 사람 기준 (기존 신청서 문서와 겹치지 않음)
 function docIdFor(r) {
-  return `${r.session}__${personKey(r).replace(/\//g, '_')}`;
+  return `${ACTIVE_FORM}__${r.session}__${personKey(r).replace(/\//g, '_')}`;
 }
 // 연락처 표시: 010-2222-2222 형식
 function fmtPhone(s) {
@@ -301,6 +319,13 @@ function fmtPhone(s) {
 function fmtDate(s) {
   return String(s || '').slice(0, 10);
 }
+// 학교(학년) 표시
+function schoolGrade(p) {
+  const s = p.school || '';
+  const g = p.grade || '';
+  if (!g) return s;
+  return s ? `${s} (${g})` : `(${g})`;
+}
 // 회차 선택 목록용 시작 시간: 「오전 11:00 ~」
 function startTime(schedule) {
   const first = String(schedule || '').split('~')[0];
@@ -309,10 +334,23 @@ function startTime(schedule) {
 }
 
 /* ---------- 파싱 ---------- */
+function detectHeader(cells) {
+  const map = {};
+  cells.forEach((v, i) => {
+    for (const [k, re] of Object.entries(HEADER_RULES)) {
+      if (map[k] === undefined && re.test(v)) { map[k] = i; break; }
+    }
+  });
+  // 이름 열을 포함해 2개 이상 맞으면 머리글로 봅니다.
+  return (map.name !== undefined && Object.keys(map).length >= 2) ? map : null;
+}
+
 function parseRaw(text) {
   const records = [];
   const info = {};
   let lines = 0, unparsed = 0, excluded = 0;
+  let cols = { ...DEFAULT_COLS };
+  const cell = (c, key) => (cols[key] === undefined ? '' : (c[cols[key]] || ''));
 
   for (const line of text.split(/\r?\n/)) {
     if (!line.trim()) continue;
@@ -320,9 +358,14 @@ function parseRaw(text) {
     const c = line.split('\t').map(s => s.trim());
 
     const tsIdx = c.findIndex(v => ISO_RE.test(v));
-    if (tsIdx < 0) { unparsed++; continue; }
-    const name = c[1] || '';
-    const school = c[2] || '';
+    if (tsIdx < 0) {
+      const header = detectHeader(c);
+      if (header) { cols = header; continue; }   // 머리글 행: 열 위치만 기억
+      unparsed++;
+      continue;
+    }
+    const name = cell(c, 'name');
+    const school = cell(c, 'school');
     if (!name) { unparsed++; continue; }
     if (EXCLUDE_RE.test(name + ' ' + school)) { excluded++; continue; }
 
@@ -331,8 +374,8 @@ function parseRaw(text) {
     const sessNum = m ? parseInt(m[1], 10) : 0;
     const schedule = m ? m[2].replace(/\(신청서[^)]*\)/g, '').trim() : '';
 
-    const placeCell = c.find(v => /고교 선택 설명회/.test(v)) || '';
-    const pm = placeCell.match(/^(.*?)\s*고교 선택 설명회/);
+    const placeCell = c.find(v => v !== sessCell && PLACE_RE.test(v)) || '';
+    const pm = placeCell.match(PLACE_RE);
     const place = pm ? pm[1].trim() : '';
 
     if (sessNum > 0) {
@@ -341,13 +384,14 @@ function parseRaw(text) {
       if (place) info[sessNum].places.add(place);
     }
 
+    const resCell = cell(c, 'resident');
     records.push({
       name,
       school,
-      grade: (c[3] || '').replace(/^현\s*/, ''),
-      phone: (c[4] || '').replace(/\D/g, ''),
+      grade: cell(c, 'grade').replace(/^현\s*/, ''),
+      phone: cell(c, 'phone').replace(/\D/g, ''),
       session: sessNum,
-      isResident: /재원/.test(c[0] || '') && !/비\s*재원/.test(c[0] || ''),
+      isResident: /재원/.test(resCell) && !/비\s*재원/.test(resCell),
       applyAt: toKST(c[tsIdx]),
       applyTs: Date.parse(c[tsIdx]) || 0
     });
@@ -417,6 +461,7 @@ function analyze(raw) {
   const { list, dropped } = dedupe(records);
   const applicants = list.map(r => ({
     id: docIdFor(r),
+    form: ACTIVE_FORM,
     session: r.session,
     name: r.name,
     school: r.school,
@@ -457,6 +502,7 @@ function mergeWithExisting(base) {
 
 function toStore(p) {
   return {
+    form: ACTIVE_FORM,
     session: Number(p.session) || 0,
     name: p.name,
     school: p.school || '',
@@ -557,7 +603,7 @@ function renderStats(people) {
   $('sAttended').textContent = scope.filter(p => p.attended).length + '명';
   $('sResident').textContent = scope.filter(p => p.isResident).length + '명';
 
-  // 참석률은 회차를 하나 고른 경우에만 계산합니다. 전체 회차에서는 여러 회차의 출석이 합쳐져 부정확하므로 계산하지 않습니다.
+  // 참석률은 회차를 하나 고른 경우에만 계산합니다.
   if (sel === 'all') {
     $('sRate').innerHTML = '<span style="font-size:14px;font-weight:600;color:#6b7280">회차 선택</span>' +
       '<div style="font-size:11px;color:#6b7280;font-weight:400;margin-top:4px">위에서 회차를 고르면 참석률이 표시됩니다</div>';
@@ -569,7 +615,9 @@ function renderStats(people) {
 
 function origSessionOf(p) {
   if (p.kind === 'walkin') return null;
-  const n = parseInt(String(p.id).split('__')[0], 10);
+  const parts = String(p.id).split('__');
+  // 새 형식 ID: 신청서구분__회차__사람  /  기존 형식 ID: 회차__사람
+  const n = parseInt(p.form ? parts[1] : parts[0], 10);
   return isNaN(n) ? 0 : n;
 }
 // 출석 체크나 회차 변경이 있었던 행만 변경자를 표시합니다.
@@ -577,29 +625,21 @@ function isChanged(p) {
   if (p.kind === 'walkin') return true;
   return !!p.attended || Number(p.session) !== origSessionOf(p);
 }
+
+// 표시 항목: 참가 체크 / 재원·비재원 / 이름 / 학교(학년) / 연락처 / 신청 회차 / 최종 수정자
 function rowHtml(p, nums, locked) {
   const dis = locked ? 'disabled' : '';
   const isWalk = p.kind === 'walkin';
-  // 비고: 자동 메모(중복 안내)와 관리자 입력을 한 칸에 보여줍니다.
-  // 관리자가 저장한 값이 있으면 그 값을, 없으면 자동 메모를 보여줍니다.
-  const noteVal = ('memo' in p) ? (p.memo || '') : (p.note || '');
-  const noteCell = isAdmin
-    ? `<input class="memo-input" data-kind="${p.kind}" data-id="${esc(p.id)}" value="${esc(noteVal)}" placeholder="비고 입력" ${dis}>`
-    : esc(noteVal);
   const editor = isChanged(p) && p.lastEditor ? esc(p.lastEditor) : '';
   return `
     <tr class="${p.attended ? 'attended' : ''}">
       <td><input type="checkbox" data-kind="${p.kind}" data-id="${esc(p.id)}" ${p.attended ? 'checked' : ''} ${dis}></td>
       <td><span class="badge ${p.isResident ? 'res' : 'non'}">${p.isResident ? '재원' : '비재원'}</span>${isWalk ? '<span class="badge man">현장</span>' : ''}</td>
       <td><b>${esc(p.name)}</b></td>
-      <td>${esc(p.school)}</td>
-      <td>${esc(p.grade)}</td>
+      <td>${esc(schoolGrade(p))}</td>
       <td>${esc(fmtPhone(p.phone))}</td>
       <td><select class="sess-sel" data-kind="${p.kind}" data-id="${esc(p.id)}" ${dis}>${sessOptions(p.session, nums, true)}</select></td>
-
-      <td>${esc(fmtDate(p.applyAt))}</td>
-      <td class="note">${noteCell}</td>
-      <td class="editor admin-only">${editor}</td>
+      <td class="editor">${editor}</td>
       <td>${isWalk && !locked ? `<button class="btn small danger" data-del="${esc(p.id)}">삭제</button>` : ''}</td>
     </tr>`;
 }
@@ -633,7 +673,7 @@ function renderList(people) {
       <div class="table-wrap">
         <table>
           <thead><tr>
-            <th>출석</th><th>구분</th><th>이름</th><th>학교</th><th>학년</th><th>연락처</th><th>회차 변경</th><th>신청일시</th><th>비고</th><th class="admin-only">최근 변경자</th><th></th>
+            <th>참가</th><th>구분</th><th>이름</th><th>학교(학년)</th><th>연락처</th><th>신청 회차</th><th>최종 수정자</th><th></th>
           </tr></thead>
           <tbody>${rows.map(p => rowHtml(p, nums, locked)).join('')}</tbody>
         </table>
@@ -663,8 +703,12 @@ async function commitOps(ops) {
   for (let i = 0; i < ops.length; i += BATCH_LIMIT) {
     const batch = writeBatch(db);
     for (const op of ops.slice(i, i + BATCH_LIMIT)) {
-      if (op.type === 'set') batch.set(op.ref, op.data);
-      else batch.delete(op.ref);
+      if (op.type === 'set') {
+        if (op.merge) batch.set(op.ref, op.data, { merge: true });
+        else batch.set(op.ref, op.data);
+      } else {
+        batch.delete(op.ref);
+      }
     }
     await batch.commit();
   }
@@ -704,10 +748,9 @@ async function onSave() {
     : `새로 추가된 신청자가 없습니다.\n(동일한 ${skipped}건은 이미 저장되어 있어 건너뜁니다.)\n요약 정보만 갱신할까요?`;
   if (!confirm(msg)) return;
 
-  // 저장된 회차 정보(일시·장소)와 이번 원본의 회차 정보를 합칩니다.
+  // 현재 신청서의 회차 정보(일시·장소)와 이번 원본의 회차 정보를 합칩니다.
   const sessions = { ...(meta.sessions || {}), ...pending.sessions };
 
-  // 요약은 이번 원본이 아니라 전체 명단 기준으로 다시 계산합니다.
   const allPeople = [
     ...rosterDocs,
     ...fresh.map(p => ({ name: p.name, phone: p.phone, school: p.school }))
@@ -722,10 +765,12 @@ async function onSave() {
   btn.textContent = '저장 중...';
   try {
     const ops = fresh.map(p => ({ type: 'set', ref: doc(db, 'roster', p.id), data: toStore(p) }));
+    // 기존 신청서의 회차 정보는 건드리지 않고, 현재 신청서 항목만 추가/갱신합니다.
     ops.push({
       type: 'set',
       ref: doc(db, 'meta', 'current'),
-      data: { sessions, summary, savedAt: nowStr(), savedBy: me() }
+      data: { forms: { [ACTIVE_FORM]: { sessions, summary, savedAt: nowStr(), savedBy: me() } } },
+      merge: true
     });
     await commitOps(ops);
     pending = null;
@@ -754,7 +799,6 @@ function onReset() {
 
 /* ---------- 참석 현황 저장 (관리자) ---------- */
 function buildArchive() {
-
   const info = currentSessions();
   const nums = sessionKeys(displayPeople());
   const sessions = nums.map(n => {
@@ -776,18 +820,22 @@ function buildArchive() {
         resident: !!p.isResident,
         applyAt: fmtDate(p.applyAt),
         attended: !!p.attended,
-        attendedAt: p.attendedAt || null
+        attendedAt: p.attendedAt || null,
+        lastEditor: isChanged({ ...p, kind: 'applicant' }) ? (p.lastEditor || '') : ''
       })),
       walkins: walkins.map(w => ({
         name: w.name,
         school: w.school || '',
         grade: w.grade || '',
         phone: fmtPhone(w.phone),
-        resident: !!w.isResident
+        resident: !!w.isResident,
+        lastEditor: w.lastEditor || ''
       }))
     };
   });
   return {
+    version: 2,
+    form: ACTIVE_FORM,
     title: $('manualTitle').value.trim() || MANUAL_TITLE_DEFAULT,
     savedAt: nowStr(),
     savedBy: me(),
@@ -817,6 +865,8 @@ async function onArchive() {
   btn.disabled = true;
   try {
     await addDoc(collection(db, 'archives'), {
+      form: ACTIVE_FORM,
+      version: 2,
       title: data.title,
       savedAt: data.savedAt,
       savedBy: data.savedBy,
@@ -834,20 +884,30 @@ async function onArchive() {
 
 function renderArchiveList() {
   const el = $('archiveList');
-  if (!archiveDocs.length) {
+  const byNewest = (a, b) => (b.savedAt || '').localeCompare(a.savedAt || '');
+  // 기존 저장본(form 값 없음): 예전과 똑같이 가장 최근 1건만, 같은 이름으로 표시
+  const legacy = archiveDocs.filter(a => !a.form).sort(byNewest).slice(0, 1);
+  // 새 신청서 저장본: 모두 표시
+  const current = archiveDocs.filter(a => a.form).sort(byNewest);
+
+  if (!legacy.length && !current.length) {
     el.innerHTML = '<div class="hint">저장된 참석 현황이 없습니다.</div>';
     return;
   }
-  el.innerHTML = [...archiveDocs]
-    .sort((a, b) => (b.savedAt || '').localeCompare(a.savedAt || ''))
-    .slice(0, 1)   // 가장 최근 저장본(68명) 1건만 표시
-    .map(a => `
+  const currentHtml = current.map(a => `
+      <button class="btn" data-archive="${esc(a.id)}" style="display:block;width:100%;text-align:left;margin-bottom:6px">
+        <b>${esc(a.title || '참석 현황')}</b><br>
+        <span class="hint">${esc(fmtDate(a.savedAt))} · 신청 ${a.applied}건 · 참석 ${a.attended}명</span>
+      </button>`).join('');
+  const legacyHtml = legacy.map(a => `
       <button class="btn" data-archive="${esc(a.id)}" style="display:block;width:100%;text-align:left;margin-bottom:6px">
         <b>고교선택 설명회 2027</b><br>
         <span class="hint">신청 ${a.applied}건 · 참석 ${a.attended}명</span>
       </button>`).join('');
+  el.innerHTML = currentHtml + legacyHtml;
 }
 
+// 기존 저장본(고교선택 설명회 2027) 보기 — 변경하지 않음
 function renderArchiveView(d) {
   const head = `<h2 style="font-size:16px;margin:0 0 4px">${esc(d.title)} · 참석 현황</h2>
     <p class="hint">저장: ${esc(d.savedAt)} (${esc(d.savedBy)}) · 읽기 전용</p>`;
@@ -881,6 +941,41 @@ function renderArchiveView(d) {
   return head + body;
 }
 
+// 새 신청서 저장본 보기 — 새 항목 구성
+function renderArchiveViewV2(d) {
+  const head = `<h2 style="font-size:16px;margin:0 0 4px">${esc(d.title)} · 참석 현황</h2>
+    <p class="hint">저장: ${esc(d.savedAt)} (${esc(d.savedBy)}) · 읽기 전용</p>`;
+  const body = d.sessions.map(s => {
+    const sessLabel = s.session ? s.session + '회차' : '미지정';
+    const label = `${s.session ? s.session + '회차' : '회차 미지정'} · ${esc(s.schedule || '일시 정보 없음')} · ${esc(s.place || '장소 정보 없음')}`;
+    const rows = [
+      ...s.applicants.map(p => ({ ...p, walk: false })),
+      ...s.walkins.map(w => ({ ...w, attended: true, walk: true }))
+    ].map(p => `
+      <tr class="${p.attended ? 'attended' : ''}">
+        <td>${p.attended ? '참가' : '미참가'}</td>
+        <td><span class="badge ${p.resident ? 'res' : 'non'}">${p.resident ? '재원' : '비재원'}</span>${p.walk ? '<span class="badge man">현장</span>' : ''}</td>
+        <td><b>${esc(p.name)}</b></td>
+        <td>${esc(schoolGrade(p))}</td>
+        <td>${esc(p.phone)}</td>
+        <td>${sessLabel}</td>
+        <td class="editor">${esc(p.lastEditor || '')}</td>
+      </tr>`).join('');
+    return `
+      <div class="group-head">
+        <div><b>${label}</b></div>
+        <span class="cnt">신청 ${s.applied}건 · 참석 ${s.attended}명 · 참석률 ${s.rate}%${s.walkins.length ? ` · 현장 ${s.walkins.length}명(참석률 제외)` : ''}</span>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>참가</th><th>구분</th><th>이름</th><th>학교(학년)</th><th>연락처</th><th>신청 회차</th><th>최종 수정자</th></tr></thead>
+          <tbody>${rows}</tbody>
+        </table>
+      </div>`;
+  }).join('');
+  return head + body;
+}
+
 
 /* ---------- 실시간 구독 ---------- */
 function stopListening() {
@@ -895,22 +990,23 @@ function stopListening() {
 
 function startListening() {
   const fail = err => { $('statusLine').textContent = '데이터를 불러오지 못했습니다: ' + err.message; };
+  // 현재 신청서(ACTIVE_FORM) 데이터만 사용합니다. 기존 데이터는 Firestore에 그대로 남습니다.
   unsubs.push(onSnapshot(collection(db, 'roster'), snap => {
-    rosterDocs = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+    rosterDocs = snap.docs.map(d => ({ id: d.id, ...d.data() })).filter(d => d.form === ACTIVE_FORM);
     render();
   }, fail));
   unsubs.push(onSnapshot(collection(db, 'walkins'), snap => {
-    walkinDocs = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+    walkinDocs = snap.docs.map(d => ({ id: d.id, ...d.data() })).filter(d => d.form === ACTIVE_FORM);
     render();
   }, fail));
   unsubs.push(onSnapshot(doc(db, 'meta', 'current'), snap => {
-    meta = snap.exists() ? snap.data() : { sessions: {}, summary: {} };
+    const data = snap.exists() ? snap.data() : {};
+    meta = (data.forms && data.forms[ACTIVE_FORM]) || { sessions: {}, summary: {} };
     render();
   }, fail));
   unsubs.push(onSnapshot(doc(db, 'meta', 'manual'), snap => {
     const t = snap.exists() ? (snap.data().title || MANUAL_TITLE_DEFAULT) : MANUAL_TITLE_DEFAULT;
     const el = $('manualTitle');
-    // 관리자가 입력 중일 때는 덮어쓰지 않습니다.
     if (document.activeElement !== el) el.value = t;
   }, fail));
   unsubs.push(onSnapshot(collection(db, 'archives'), snap => {
@@ -975,7 +1071,8 @@ $('archiveList').addEventListener('click', e => {
     alert('저장본을 읽을 수 없습니다.');
     return;
   }
-  $('archiveView').innerHTML = renderArchiveView(data);
+  // 새 저장본은 새 항목 구성으로, 기존 저장본은 예전 화면 그대로 보여줍니다.
+  $('archiveView').innerHTML = data.version === 2 ? renderArchiveViewV2(data) : renderArchiveView(data);
   $('archiveDialog').showModal();
 });
 
@@ -986,24 +1083,14 @@ $('listArea').addEventListener('change', async e => {
   const t = e.target;
   if (!t.dataset.id || pending) return;
   try {
-    if (t.matches('input.memo-input')) {
-      if (!isAdmin) return;
-      const fields = { memo: t.value.trim() };
-      // 현장 참석자는 규칙상 마지막 변경자가 본인이어야 하므로 함께 기록합니다.
-      if (t.dataset.kind === 'walkin') {
-        fields.lastEditor = me();
-        fields.lastEditedAt = serverTimestamp();
-      }
-      await updateDoc(doc(db, t.dataset.kind === 'walkin' ? 'walkins' : 'roster', t.dataset.id), fields);
-      toast('비고를 저장했습니다.');
-    } else if (t.matches('input[type=checkbox]')) {
+    if (t.matches('input[type=checkbox]')) {
       const on = t.checked;
       await updateEntry(t.dataset.kind, t.dataset.id, { attended: on, attendedAt: on ? nowStr() : null });
     } else if (t.matches('select.sess-sel')) {
       if (t.value === 'delete') {
         if (!isAdmin) return;
         if (!confirm('이 신청자를 명단에서 삭제할까요?\n삭제 후에는 되돌릴 수 없습니다.')) {
-          render();   // 취소하면 드롭다운을 원래 회차로 되돌립니다.
+          render();
           return;
         }
         const col = t.dataset.kind === 'walkin' ? 'walkins' : 'roster';
@@ -1013,7 +1100,6 @@ $('listArea').addEventListener('change', async e => {
       }
       await updateEntry(t.dataset.kind, t.dataset.id, { session: Number(t.value) });
     }
-
   } catch (err) {
     alert('변경을 저장하지 못했습니다.\n' + err.message);
     render();
@@ -1044,6 +1130,7 @@ $('addForm').addEventListener('submit', async e => {
   if (!name) { alert('이름을 입력하세요.'); return; }
   try {
     await addDoc(collection(db, 'walkins'), {
+      form: ACTIVE_FORM,
       name,
       school: String(f.get('school') || '').trim(),
       grade: String(f.get('grade') || '').trim(),
@@ -1067,7 +1154,6 @@ $('addForm').addEventListener('submit', async e => {
 });
 
 const manualTitleEl = $('manualTitle');
-// 관리자가 입력을 마치면(Enter 또는 칸 밖 클릭) 공유 제목으로 저장합니다.
 manualTitleEl.addEventListener('change', async () => {
   if (!isAdmin) return;
   const title = manualTitleEl.value.trim() || MANUAL_TITLE_DEFAULT;
