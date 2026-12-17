@@ -270,6 +270,9 @@ const DEFAULT_COLS = { resident: 0, name: 1, school: 2, grade: 3, phone: 4 };
 const PLACE_RE = /^(.*?)\s*(고교\s*선택\s*설명회|내신\s*간담회|간담회|설명회)/;
 // 「N회차」가 없을 때 날짜·시간처럼 보이는 칸을 회차 칸으로 추정합니다
 const DATE_LIKE_RE = /\d{1,2}\s*월\s*\d{1,2}\s*일|\d{1,2}\s*\/\s*\d{1,2}|(오전|오후)\s*\d{1,2}(:\d{2})?|\d{1,2}:\d{2}/;
+// 연락처처럼 보이는 칸 (01012345678, 010-1234-5678)
+const PHONE_LIKE_RE = /^0\d[\d\-\s]{7,}$/;
+
 
 
 const app = initializeApp(firebaseConfig);
@@ -370,10 +373,12 @@ function sessText(n, info) {
 }
 // 회차 정렬: 시간 → 학교(글자) 순
 function compareSession(a, b, info) {
-  return timeKey(info[a]?.schedule) - timeKey(info[b]?.schedule)
+  return String(info[a]?.place || '').localeCompare(String(info[b]?.place || ''), 'ko', { numeric: true })
+    || timeKey(info[a]?.schedule) - timeKey(info[b]?.schedule)
     || sessText(a, info).localeCompare(sessText(b, info), 'ko', { numeric: true })
     || a - b;
 }
+
 
 
 /* ---------- 파싱 ---------- */
@@ -430,47 +435,67 @@ function parseRaw(text) {
       unparsed++;
       continue;
     }
-    const name = cell(c, 'name');
-    const school = cell(c, 'school');
+
+    const numCell = c.find(v => /\d+\s*회차/.test(v)) || '';
+
+    // 기준 칸: 「2단지 중등 간담회」처럼 간담회/설명회가 적힌 칸
+    const placeIdx = c.findIndex((v, i) => i < tsIdx && v !== numCell && PLACE_RE.test(v));
+    // 기준 칸 바로 앞이 연락처면 그 앞쪽을 차례로 읽습니다 (재원 구분 칸이 빠져 열이 밀려도 맞게 읽음)
+    const anchored = placeIdx >= 4 && PHONE_LIKE_RE.test(c[placeIdx - 1] || '');
+
+    let name, school, grade, phone, resCell;
+    if (anchored) {
+      phone   = c[placeIdx - 1];
+      grade   = c[placeIdx - 2];
+      school  = c[placeIdx - 3];
+      name    = c[placeIdx - 4];
+      resCell = placeIdx >= 5 ? c[placeIdx - 5] : '';
+    } else {
+      name = cell(c, 'name');
+      school = cell(c, 'school');
+      grade = cell(c, 'grade');
+      phone = cell(c, 'phone');
+      resCell = cell(c, 'resident');
+    }
     if (!name) { unparsed++; continue; }
     if (EXCLUDE_RE.test(name + ' ' + school)) { excluded++; continue; }
 
-    // 회차 찾기: ① 「N회차」 글자 → ② 머리글의 회차/일정 열 → ③ 날짜·시간처럼 보이는 칸
-    let sessNum = 0, sessLabel = '', schedule = '';
-    const numCell = c.find(v => /\d+\s*회차/.test(v)) || '';
-    const m = numCell.match(/(\d+)\s*회차\s*,?\s*(.*)$/);
-    if (m) {
-      sessNum = parseInt(m[1], 10);
-      schedule = cleanLabel(m[2]);
-    } else {
-      const skip = new Set([tsIdx, cols.name, cols.school, cols.grade, cols.phone, cols.resident]);
-      const guess = c.find((v, i) => !skip.has(i) && !ISO_RE.test(v) && DATE_LIKE_RE.test(v)) || '';
-      sessLabel = cleanLabel(cell(c, 'session') || guess);
-      schedule = sessLabel;
-    }
-
-    // 장소(간담회 학교): 「○○ 간담회 / 설명회」가 적힌 칸에서 읽습니다.
-    const placeCell = c.find(v => v !== numCell && PLACE_RE.test(v)) || '';
-    const pm = placeCell.match(PLACE_RE);
+    const pm = placeIdx >= 0 ? c[placeIdx].match(PLACE_RE) : null;
     const place = pm ? pm[1].trim() : '';
 
-    const resCell = cell(c, 'resident');
-    records.push({
+    const base = {
       name,
       school,
-      grade: cell(c, 'grade').replace(/^현\s*/, ''),
-      phone: cell(c, 'phone').replace(/\D/g, ''),
-      session: sessNum,
-      sessLabel,
-      schedule,
+      grade: String(grade || '').replace(/^현\s*/, ''),
+      phone: String(phone || '').replace(/\D/g, ''),
       place,
-      isResident: /재원/.test(resCell) && !/비\s*재원/.test(resCell),
+      isResident: /재원/.test(resCell || '') && !/비\s*재원/.test(resCell || ''),
       applyAt: toKST(c[tsIdx]),
       applyTs: Date.parse(c[tsIdx]) || 0
-    });
+    };
+
+    // 회차 찾기
+    const m = numCell.match(/(\d+)\s*회차\s*,?\s*(.*)$/);
+    if (m) {
+      // ① 기존 형식: 「N회차」 글자
+      records.push({ ...base, session: parseInt(m[1], 10), sessLabel: '', schedule: cleanLabel(m[2]) });
+    } else if (anchored) {
+      // ② 간담회 형식: 기준 칸 뒤 ~ 신청일시 앞에서 값이 있는 칸 = 실제 신청한 학교(시간)
+      //    「신서중」처럼 시간이 없어도 읽고, 두 곳을 골랐으면 각각 한 줄씩 만듭니다.
+      const choices = [...new Set(c.slice(placeIdx + 1, tsIdx).map(cleanLabel).filter(Boolean))];
+      if (!choices.length) records.push({ ...base, session: 0, sessLabel: '', schedule: '' });
+      for (const ch of choices) records.push({ ...base, session: 0, sessLabel: ch, schedule: ch });
+    } else {
+      // ③ 그 밖의 형식: 머리글의 회차 열 → 날짜·시간처럼 보이는 칸
+      const skip = new Set([tsIdx, cols.name, cols.school, cols.grade, cols.phone, cols.resident]);
+      const guess = c.find((v, i) => !skip.has(i) && !ISO_RE.test(v) && DATE_LIKE_RE.test(v)) || '';
+      const label = cleanLabel(cell(c, 'session') || guess);
+      records.push({ ...base, session: 0, sessLabel: label, schedule: label });
+    }
   }
 
   assignSessionNumbers(records);
+
 
   // 회차별 일시·장소 정보
   const info = {};
@@ -776,7 +801,10 @@ function renderList(people) {
       const sRows = rows.filter(p => sOf(p) === s).sort(sortFn);
       const sAll = people.filter(p => sOf(p) === s);
       const warn = info[s]?.conflict ? '<span class="warn">⚠ 원본에 일시·장소가 다르게 적힌 항목이 있습니다</span>' : '';
-      body += `<tr class="sub-head"><td colspan="8"><b>${esc(sessText(s, info))}</b>${warn}<span class="cnt">${cnt(sAll)}</span></td></tr>`
+      // 소제목: 「고등 · 1:00 경복여고」, 「중등 · 신서중」
+      const kind = String(info[s]?.place || '').replace(/\d+\s*단지/, '').trim();
+      body += `<tr class="sub-head"><td colspan="8"><b>${kind ? esc(kind) + ' · ' : ''}${esc(sessText(s, info))}</b>${warn}<span class="cnt">${cnt(sAll)}</span></td></tr>`
+
         + sRows.map(p => rowHtml(p, info, locked)).join('');
     }
 
