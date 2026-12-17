@@ -687,8 +687,6 @@ function rowHtml(p, info, locked) {
   const dis = locked ? 'disabled' : '';
   const isWalk = p.kind === 'walkin';
   const editor = isChanged(p) && p.lastEditor ? esc(p.lastEditor) : '';
-  // 삭제 버튼: 현장 참석자는 누구나, 신청자는 관리자만
-  const canDel = !locked && (isWalk || isAdmin);
   return `
     <tr class="${p.attended ? 'attended' : ''}">
       <td><input type="checkbox" data-kind="${p.kind}" data-id="${esc(p.id)}" ${p.attended ? 'checked' : ''} ${dis}></td>
@@ -698,9 +696,9 @@ function rowHtml(p, info, locked) {
       <td>${esc(fmtPhone(p.phone))}</td>
       <td class="sess-text">${esc(sessText(p.session, info))}</td>
       <td class="editor">${editor}</td>
-      <td>${canDel ? `<button class="btn small danger" data-del="${esc(p.id)}" data-col="${isWalk ? 'walkins' : 'roster'}">삭제</button>` : ''}</td>
     </tr>`;
 }
+
 
 function renderList(people) {
   const area = $('listArea');
@@ -739,7 +737,8 @@ function renderList(people) {
       const warn = info[s]?.conflict ? '<span class="warn">⚠ 원본에 일시·장소가 다르게 적힌 항목이 있습니다</span>' : '';
       // 소제목: 「고등 · 1:00 경복여고」, 「중등 · 신서중」
       const kind = String(info[s]?.place || '').replace(/\d+\s*단지/, '').trim();
-      body += `<tr class="sub-head"><td colspan="8"><b>${kind ? esc(kind) + ' · ' : ''}${esc(sessText(s, info))}</b>${warn}<span class="cnt">${cnt(sAll)}</span></td></tr>`
+            body += `<tr class="sub-head"><td colspan="7"><b>${kind ? esc(kind) + ' · ' : ''}${esc(sessText(s, info))}</b>${warn}<span class="cnt">${cnt(sAll)}</span></td></tr>`
+
         + sRows.map(p => rowHtml(p, info, isLocked(p))).join('');
     }
 
@@ -751,7 +750,8 @@ function renderList(people) {
       <div class="table-wrap">
         <table>
           <thead><tr>
-            <th>참가</th><th>구분</th><th>이름</th><th>학교(학년)</th><th>연락처</th><th>신청 회차</th><th>최종 수정자</th><th></th>
+            <th>참가</th><th>구분</th><th>이름</th><th>학교(학년)</th><th>연락처</th><th>신청 회차</th><th>최종 수정자</th>
+
           </tr></thead>
           <tbody>${body}</tbody>
         </table>
@@ -1214,23 +1214,8 @@ $('listArea').addEventListener('change', async e => {
 });
 
 
-$('listArea').addEventListener('click', async e => {
-  const btn = e.target.closest('[data-del]');
-  if (!btn) return;
-  const id = btn.dataset.del;
-  const col = btn.dataset.col === 'roster' ? 'roster' : 'walkins';
-  if (col === 'roster' && !isAdmin) return;
-  const msg = col === 'roster'
-    ? '이 신청자를 명단에서 삭제할까요?\n삭제 후에는 되돌릴 수 없습니다.'
-    : '이 현장 참석자를 삭제할까요?';
-  if (!confirm(msg)) return;
-  try {
-    await deleteDoc(doc(db, col, id));
-    toast('삭제했습니다.');
-  } catch (err) {
-    alert('삭제하지 못했습니다.\n' + err.message);
-  }
-});
+// 삭제 기능 없음 (화면에서 신청자·현장 참석자를 삭제할 수 없습니다)
+
 
 $('addBtn').addEventListener('click', () => {
   $('addSession').innerHTML = sessOptions(0, sessionNums(displayPeople()));
