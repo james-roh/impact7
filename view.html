@@ -249,16 +249,21 @@ const MANUAL_TITLE_DEFAULT = '내신간담회 2026_2학기';
 const BATCH_LIMIT = 400;
 
 // 머리글 행 인식 규칙 (원본에 머리글이 있으면 열 위치를 자동으로 맞춥니다)
+// re: 이 단어가 있으면 해당 열, not: 이 단어가 있으면 제외
 const HEADER_RULES = {
-  resident: /재원|구분/,
-  name: /이름|성명|학생명/,
-  school: /학교/,
-  grade: /학년/,
-  phone: /연락처|전화|휴대폰|핸드폰/
+  session:  { re: /회차|일정|참석\s*(희망|가능)?\s*(일|날짜|시간)|희망\s*(일|날짜|시간)|간담회|설명회/, not: /신청\s*일시|타임스탬프|timestamp|제출/i },
+  resident: { re: /재원|구분/ },
+  name:     { re: /이름|성명|학생명/, not: /학부모|보호자/ },
+  school:   { re: /학교/, not: /간담회|설명회|회차|일정/ },
+  grade:    { re: /학년/ },
+  phone:    { re: /연락처|전화|휴대폰|핸드폰/ }
 };
 // 머리글이 없을 때 쓰는 기본 열 위치 (기존 신청서 형식)
 const DEFAULT_COLS = { resident: 0, name: 1, school: 2, grade: 3, phone: 4 };
 const PLACE_RE = /^(.*?)\s*(고교\s*선택\s*설명회|내신\s*간담회|간담회|설명회)/;
+// 「N회차」가 없을 때 날짜·시간처럼 보이는 칸을 회차 칸으로 추정합니다
+const DATE_LIKE_RE = /\d{1,2}\s*월\s*\d{1,2}\s*일|\d{1,2}\s*\/\s*\d{1,2}|(오전|오후)\s*\d{1,2}(:\d{2})?|\d{1,2}:\d{2}/;
+
 
 const app = initializeApp(firebaseConfig);
 const auth = getAuth(app);
@@ -322,10 +327,12 @@ function fmtDate(s) {
 // 학교(학년) 표시
 function schoolGrade(p) {
   const s = p.school || '';
-  const g = p.grade || '';
+  // 「중3(예비고)」처럼 학년에 괄호가 있으면 「중3·예비고」로 바꿔 괄호가 겹치지 않게 합니다.
+  const g = String(p.grade || '').replace(/[()]/g, ' ').trim().replace(/\s+/g, '·');
   if (!g) return s;
   return s ? `${s} (${g})` : `(${g})`;
 }
+
 // 회차 선택 목록용 시작 시간: 「오전 11:00 ~」
 function startTime(schedule) {
   const first = String(schedule || '').split('~')[0];
@@ -337,17 +344,37 @@ function startTime(schedule) {
 function detectHeader(cells) {
   const map = {};
   cells.forEach((v, i) => {
-    for (const [k, re] of Object.entries(HEADER_RULES)) {
-      if (map[k] === undefined && re.test(v)) { map[k] = i; break; }
+    for (const [k, rule] of Object.entries(HEADER_RULES)) {
+      if (map[k] !== undefined) continue;
+      if (rule.re.test(v) && !(rule.not && rule.not.test(v))) { map[k] = i; break; }
     }
   });
   // 이름 열을 포함해 2개 이상 맞으면 머리글로 봅니다.
   return (map.name !== undefined && Object.keys(map).length >= 2) ? map : null;
 }
 
+function cleanLabel(s) {
+  return String(s || '').replace(/\(신청서[^)]*\)/g, '').replace(/\s+/g, ' ').trim();
+}
+
+// 「N회차」가 없는 신청서: 일정 문구별로 회차 번호를 붙입니다.
+// 이미 저장된 회차와 일정이 같으면 같은 번호를 써서 번호가 바뀌지 않게 합니다.
+function assignSessionNumbers(records) {
+  const saved = meta.sessions || {};
+  const byLabel = new Map();
+  for (const [n, v] of Object.entries(saved)) {
+    if (v && v.schedule) byLabel.set(cleanLabel(v.schedule), Number(n));
+  }
+  const used = [...Object.keys(saved).map(Number), ...records.map(r => r.session)].filter(n => n > 0);
+  let next = (used.length ? Math.max(...used) : 0) + 1;
+  const labels = [...new Set(records.filter(r => !r.session && r.sessLabel).map(r => r.sessLabel))]
+    .sort((a, b) => a.localeCompare(b, 'ko', { numeric: true }));
+  for (const l of labels) if (!byLabel.has(l)) byLabel.set(l, next++);
+  for (const r of records) if (!r.session && r.sessLabel) r.session = byLabel.get(r.sessLabel);
+}
+
 function parseRaw(text) {
   const records = [];
-  const info = {};
   let lines = 0, unparsed = 0, excluded = 0;
   let cols = { ...DEFAULT_COLS };
   const cell = (c, key) => (cols[key] === undefined ? '' : (c[cols[key]] || ''));
@@ -369,20 +396,24 @@ function parseRaw(text) {
     if (!name) { unparsed++; continue; }
     if (EXCLUDE_RE.test(name + ' ' + school)) { excluded++; continue; }
 
-    const sessCell = c.find(v => /\d+\s*회차/.test(v)) || '';
-    const m = sessCell.match(/(\d+)\s*회차\s*,?\s*(.*)$/);
-    const sessNum = m ? parseInt(m[1], 10) : 0;
-    const schedule = m ? m[2].replace(/\(신청서[^)]*\)/g, '').trim() : '';
+    // 회차 찾기: ① 「N회차」 글자 → ② 머리글의 회차/일정 열 → ③ 날짜·시간처럼 보이는 칸
+    let sessNum = 0, sessLabel = '', schedule = '';
+    const numCell = c.find(v => /\d+\s*회차/.test(v)) || '';
+    const m = numCell.match(/(\d+)\s*회차\s*,?\s*(.*)$/);
+    if (m) {
+      sessNum = parseInt(m[1], 10);
+      schedule = cleanLabel(m[2]);
+    } else {
+      const skip = new Set([tsIdx, cols.name, cols.school, cols.grade, cols.phone, cols.resident]);
+      const guess = c.find((v, i) => !skip.has(i) && !ISO_RE.test(v) && DATE_LIKE_RE.test(v)) || '';
+      sessLabel = cleanLabel(cell(c, 'session') || guess);
+      schedule = sessLabel;
+    }
 
-    const placeCell = c.find(v => v !== sessCell && PLACE_RE.test(v)) || '';
+    // 장소(간담회 학교): 「○○ 간담회 / 설명회」가 적힌 칸에서 읽습니다.
+    const placeCell = c.find(v => v !== numCell && PLACE_RE.test(v)) || '';
     const pm = placeCell.match(PLACE_RE);
     const place = pm ? pm[1].trim() : '';
-
-    if (sessNum > 0) {
-      if (!info[sessNum]) info[sessNum] = { schedules: new Set(), places: new Set() };
-      if (schedule) info[sessNum].schedules.add(schedule);
-      if (place) info[sessNum].places.add(place);
-    }
 
     const resCell = cell(c, 'resident');
     records.push({
@@ -391,13 +422,28 @@ function parseRaw(text) {
       grade: cell(c, 'grade').replace(/^현\s*/, ''),
       phone: cell(c, 'phone').replace(/\D/g, ''),
       session: sessNum,
+      sessLabel,
+      schedule,
+      place,
       isResident: /재원/.test(resCell) && !/비\s*재원/.test(resCell),
       applyAt: toKST(c[tsIdx]),
       applyTs: Date.parse(c[tsIdx]) || 0
     });
   }
+
+  assignSessionNumbers(records);
+
+  // 회차별 일시·장소 정보
+  const info = {};
+  for (const r of records) {
+    if (!r.session) continue;
+    if (!info[r.session]) info[r.session] = { schedules: new Set(), places: new Set() };
+    if (r.schedule) info[r.session].schedules.add(r.schedule);
+    if (r.place) info[r.session].places.add(r.place);
+  }
   return { records, info, lines, unparsed, excluded };
 }
+
 
 function finalizeInfo(info) {
   const out = {};
@@ -743,17 +789,38 @@ async function onSave() {
   const fresh = pending.base.filter(p => !existingIds.has(p.id));
   const skipped = pending.base.length - fresh.length;
 
-  const msg = fresh.length
-    ? `새로 추가할 신청자 ${fresh.length}건을 저장할까요?\n이미 저장된 ${skipped}건은 변경하지 않고 건너뜁니다.`
+  // 회차를 읽지 못해 「미지정」으로 저장됐던 신청자는 올바른 회차 문서로 옮깁니다 (출석 기록 유지).
+  const zeroPrefix = `${ACTIVE_FORM}__0__`;
+  const moved = [];
+  const toWrite = fresh.map(p => {
+    if (!Number(p.session)) return p;
+    const oldId = zeroPrefix + personKey(p).replace(/\//g, '_');
+    const o = rosterDocs.find(d => d.id === oldId && !Number(d.session));
+    if (!o || moved.includes(oldId)) return p;
+    moved.push(oldId);
+    return {
+      ...p,
+      attended: !!o.attended,
+      attendedAt: o.attendedAt || null,
+      lastEditor: o.lastEditor || '',
+      lastEditedAt: o.lastEditedAt || null
+    };
+  });
+
+  const msg = toWrite.length
+    ? `신청자 ${toWrite.length}건을 저장할까요?` +
+      (moved.length ? `\n(이 중 ${moved.length}건은 「미지정」으로 저장돼 있던 신청자를 올바른 회차로 옮기는 것입니다.)` : '') +
+      `\n이미 저장된 ${skipped}건은 변경하지 않고 건너뜁니다.`
     : `새로 추가된 신청자가 없습니다.\n(동일한 ${skipped}건은 이미 저장되어 있어 건너뜁니다.)\n요약 정보만 갱신할까요?`;
   if (!confirm(msg)) return;
 
   // 현재 신청서의 회차 정보(일시·장소)와 이번 원본의 회차 정보를 합칩니다.
   const sessions = { ...(meta.sessions || {}), ...pending.sessions };
 
+  const movedSet = new Set(moved);
   const allPeople = [
-    ...rosterDocs,
-    ...fresh.map(p => ({ name: p.name, phone: p.phone, school: p.school }))
+    ...rosterDocs.filter(d => !movedSet.has(d.id)),
+    ...toWrite.map(p => ({ name: p.name, phone: p.phone, school: p.school }))
   ];
   const summary = {
     rows: allPeople.length,
@@ -764,7 +831,8 @@ async function onSave() {
   btn.disabled = true;
   btn.textContent = '저장 중...';
   try {
-    const ops = fresh.map(p => ({ type: 'set', ref: doc(db, 'roster', p.id), data: toStore(p) }));
+    const ops = toWrite.map(p => ({ type: 'set', ref: doc(db, 'roster', p.id), data: toStore(p) }));
+    moved.forEach(id => ops.push({ type: 'delete', ref: doc(db, 'roster', id) }));
     // 기존 신청서의 회차 정보는 건드리지 않고, 현재 신청서 항목만 추가/갱신합니다.
     ops.push({
       type: 'set',
@@ -774,7 +842,10 @@ async function onSave() {
     });
     await commitOps(ops);
     pending = null;
-    toast(fresh.length ? `신규 ${fresh.length}건을 추가했습니다.` : '변경된 신청자가 없습니다.');
+    const added = toWrite.length - moved.length;
+    toast(toWrite.length
+      ? `저장했습니다. (신규 ${added}건${moved.length ? ` · 회차 이동 ${moved.length}건` : ''})`
+      : '변경된 신청자가 없습니다.');
   } catch (err) {
     alert('저장에 실패했습니다.\n' + err.message);
   } finally {
@@ -782,6 +853,7 @@ async function onSave() {
     render();
   }
 }
+
 
 function onReset() {
   if (!isAdmin) return;
