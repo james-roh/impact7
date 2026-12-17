@@ -70,7 +70,13 @@
   .manual-title-input:hover, .manual-title-input:focus { border-color: #d1d5db; background: #fff; outline: none; }
   .manual-title-input[readonly]:hover { border-color: transparent; background: transparent; }
 
+  tr.sub-head td { background: #fafafa; font-size: 12px; color: #374151; padding: 7px 10px; border-top: 1px solid #e5e7eb; }
+  tr.sub-head .cnt { float: right; color: #6b7280; font-weight: 400; }
+  tr.sub-head .warn { color: #b45309; margin-left: 6px; font-weight: 400; }
+  td.sess-text { color: #374151; }
+
   .hidden { display: none !important; }
+
   body:not(.is-admin) .admin-only { display: none !important; }
   input.memo-input { width: 100%; min-width: 200px; padding: 4px 6px; border: 1px solid #d1d5db; border-radius: 6px; font-size: 12px; }
 
@@ -165,7 +171,8 @@
             <option value="yes">참석</option>
             <option value="no">미참석</option>
           </select>
-<span class="sortnote">정렬 방식: <b>회차 순 / 회차 내 이름 가나다순</b></span>
+<span class="sortnote">정렬 방식: <b>단지 순 / 시간·학교 순 / 이름 가나다순</b></span>
+
 
         </div>
       </section>
@@ -339,6 +346,35 @@ function startTime(schedule) {
   const m = first.match(/(오전|오후)\s*\d{1,2}:\d{2}/);
   return m ? m[0] : first.trim();
 }
+// 회차의 단지 번호: 장소·일정에 「2단지」「10단지」가 있으면 그 숫자, 없으면 0
+function danjiOf(n, info) {
+  const i = info[n] || {};
+  const m = `${i.place || ''} ${i.schedule || ''}`.match(/(\d+)\s*단지/);
+  return m ? Number(m[1]) : 0;
+}
+// 정렬용 시각(분). 오전/오후 표시가 없으면 1~7시는 오후로 봅니다 (12:00 → 1:00 → 2:00 순)
+function timeKey(schedule) {
+  const m = String(schedule || '').match(/(오전|오후)?\s*(\d{1,2}):(\d{2})/);
+  if (!m) return 99999;
+  let h = Number(m[2]);
+  const min = Number(m[3]);
+  if (m[1] === '오후' && h < 12) h += 12;
+  else if (m[1] === '오전' && h === 12) h = 0;
+  else if (!m[1] && h >= 1 && h <= 7) h += 12;
+  return h * 60 + min;
+}
+// 신청 회차 표시 글자: 「1:00 경복여고」
+function sessText(n, info) {
+  if (!Number(n)) return '미지정';
+  return (info[n] && info[n].schedule) || `${n}회차`;
+}
+// 회차 정렬: 시간 → 학교(글자) 순
+function compareSession(a, b, info) {
+  return timeKey(info[a]?.schedule) - timeKey(info[b]?.schedule)
+    || sessText(a, info).localeCompare(sessText(b, info), 'ko', { numeric: true })
+    || a - b;
+}
+
 
 /* ---------- 파싱 ---------- */
 function detectHeader(cells) {
@@ -361,17 +397,20 @@ function cleanLabel(s) {
 // 이미 저장된 회차와 일정이 같으면 같은 번호를 써서 번호가 바뀌지 않게 합니다.
 function assignSessionNumbers(records) {
   const saved = meta.sessions || {};
-  const byLabel = new Map();
+  // 일정 + 장소(단지)를 함께 기준으로 삼아, 같은 시간·학교라도 단지가 다르면 다른 회차로 나눕니다.
+  const keyOf = (label, place) => `${cleanLabel(label)}|${String(place || '').trim()}`;
+  const byKey = new Map();
   for (const [n, v] of Object.entries(saved)) {
-    if (v && v.schedule) byLabel.set(cleanLabel(v.schedule), Number(n));
+    if (v && v.schedule && !v.conflict) byKey.set(keyOf(v.schedule, v.place), Number(n));
   }
   const used = [...Object.keys(saved).map(Number), ...records.map(r => r.session)].filter(n => n > 0);
   let next = (used.length ? Math.max(...used) : 0) + 1;
-  const labels = [...new Set(records.filter(r => !r.session && r.sessLabel).map(r => r.sessLabel))]
+  const keys = [...new Set(records.filter(r => !r.session && r.sessLabel).map(r => keyOf(r.sessLabel, r.place)))]
     .sort((a, b) => a.localeCompare(b, 'ko', { numeric: true }));
-  for (const l of labels) if (!byLabel.has(l)) byLabel.set(l, next++);
-  for (const r of records) if (!r.session && r.sessLabel) r.session = byLabel.get(r.sessLabel);
+  for (const k of keys) if (!byKey.has(k)) byKey.set(k, next++);
+  for (const r of records) if (!r.session && r.sessLabel) r.session = byKey.get(keyOf(r.sessLabel, r.place));
 }
+
 
 function parseRaw(text) {
   const records = [];
@@ -591,10 +630,14 @@ function sessionKeys(people) {
 function sessOptions(cur, nums, withDelete = false) {
   const info = currentSessions();
   const cn = Number(cur) || 0;
-  const opts = nums.map(n => {
-    const st = info[n]?.schedule ? startTime(info[n].schedule) + ' ~' : '';
-    return `<option value="${n}" ${n === cn ? 'selected' : ''}>${n}회차${st ? ' (' + esc(st) + ')' : ''}</option>`;
+  const sorted = [...nums].sort((a, b) =>
+    (danjiOf(a, info) || 9999) - (danjiOf(b, info) || 9999) || compareSession(a, b, info));
+  const opts = sorted.map(n => {
+    const d = danjiOf(n, info);
+    const label = `${d ? d + '단지 · ' : ''}${sessText(n, info)}`;
+    return `<option value="${n}" ${n === cn ? 'selected' : ''}>${esc(label)}</option>`;
   });
+
   let html = `<option value="0" ${cn === 0 ? 'selected' : ''}>미지정</option>` + opts.join('');
   // 관리자에게만 맨 아래에 「삭제」 항목을 추가합니다.
   if (withDelete && isAdmin) html += `<option value="delete">삭제</option>`;
@@ -633,10 +676,17 @@ function filterPeople(people) {
 function refreshSessionFilter(people) {
   const sel = $('sessionFilter');
   const cur = sel.value;
-  sel.innerHTML = '<option value="all">전체 회차</option>' +
-    sessionKeys(people).map(n => `<option value="${n}">${n ? n + '회차' : '회차 미지정'}</option>`).join('');
+  const info = currentSessions();
+  const keys = sessionKeys(people).sort((a, b) =>
+    (a === 0) - (b === 0) || (danjiOf(a, info) || 9999) - (danjiOf(b, info) || 9999) || compareSession(a, b, info));
+  sel.innerHTML = '<option value="all">전체 회차</option>' + keys.map(n => {
+    const d = danjiOf(n, info);
+    const label = n ? `${d ? d + '단지 · ' : ''}${sessText(n, info)}` : '회차 미지정';
+    return `<option value="${n}">${esc(label)}</option>`;
+  }).join('');
   sel.value = [...sel.options].some(o => o.value === cur) ? cur : 'all';
 }
+
 function renderStats(people) {
   const sel = $('sessionFilter').value;
   const scope = sel === 'all'
@@ -673,10 +723,12 @@ function isChanged(p) {
 }
 
 // 표시 항목: 참가 체크 / 재원·비재원 / 이름 / 학교(학년) / 연락처 / 신청 회차 / 최종 수정자
-function rowHtml(p, nums, locked) {
+function rowHtml(p, info, locked) {
   const dis = locked ? 'disabled' : '';
   const isWalk = p.kind === 'walkin';
   const editor = isChanged(p) && p.lastEditor ? esc(p.lastEditor) : '';
+  // 삭제 버튼: 현장 참석자는 누구나, 신청자는 관리자만
+  const canDel = !locked && (isWalk || isAdmin);
   return `
     <tr class="${p.attended ? 'attended' : ''}">
       <td><input type="checkbox" data-kind="${p.kind}" data-id="${esc(p.id)}" ${p.attended ? 'checked' : ''} ${dis}></td>
@@ -684,11 +736,12 @@ function rowHtml(p, nums, locked) {
       <td><b>${esc(p.name)}</b></td>
       <td>${esc(schoolGrade(p))}</td>
       <td>${esc(fmtPhone(p.phone))}</td>
-      <td><select class="sess-sel" data-kind="${p.kind}" data-id="${esc(p.id)}" ${dis}>${sessOptions(p.session, nums, true)}</select></td>
+      <td class="sess-text">${esc(sessText(p.session, info))}</td>
       <td class="editor">${editor}</td>
-      <td>${isWalk && !locked ? `<button class="btn small danger" data-del="${esc(p.id)}">삭제</button>` : ''}</td>
+      <td>${canDel ? `<button class="btn small danger" data-del="${esc(p.id)}" data-col="${isWalk ? 'walkins' : 'roster'}">삭제</button>` : ''}</td>
     </tr>`;
 }
+
 
 function renderList(people) {
   const area = $('listArea');
@@ -701,32 +754,49 @@ function renderList(people) {
     area.innerHTML = `<div class="empty">조건에 맞는 신청자가 없습니다.</div>`;
     return;
   }
-  const nums = sessionNums(people);
   const info = currentSessions();
   const locked = !!pending;
+  const sOf = p => Number(p.session) || 0;
+  const dOf = p => danjiOf(sOf(p), info);
+  const cnt = arr => `재원 ${arr.filter(p => p.isResident).length} / 비재원 ${arr.filter(p => !p.isResident).length} / 참석 ${arr.filter(p => p.attended).length}명`;
+
+  // 단지 순서: 2단지 → 10단지 → 단지 미지정
+  const danjis = [...new Set(people.map(dOf))].sort((a, b) => (a || 9999) - (b || 9999));
   let html = '';
-  for (const s of sessionKeys(people)) {
-    const rows = list.filter(p => (Number(p.session) || 0) === s).sort(sortFn);
+  for (const d of danjis) {
+    const rows = list.filter(p => dOf(p) === d);
     if (!rows.length) continue;
-    const all = people.filter(p => (Number(p.session) || 0) === s);
-    const i = info[s] || {};
-    const warn = i.conflict ? `<span class="warn">⚠ 원본에 같은 회차의 일시·장소가 다르게 적힌 항목이 있습니다</span>` : '';
+    const all = people.filter(p => dOf(p) === d);
+
+    // 단지 안에서 신청 회차(시간 → 학교) 순, 미지정은 맨 아래
+    const sessions = [...new Set(rows.map(sOf))]
+      .sort((a, b) => (a === 0) - (b === 0) || compareSession(a, b, info));
+    let body = '';
+    for (const s of sessions) {
+      const sRows = rows.filter(p => sOf(p) === s).sort(sortFn);
+      const sAll = people.filter(p => sOf(p) === s);
+      const warn = info[s]?.conflict ? '<span class="warn">⚠ 원본에 일시·장소가 다르게 적힌 항목이 있습니다</span>' : '';
+      body += `<tr class="sub-head"><td colspan="8"><b>${esc(sessText(s, info))}</b>${warn}<span class="cnt">${cnt(sAll)}</span></td></tr>`
+        + sRows.map(p => rowHtml(p, info, locked)).join('');
+    }
+
     html += `
       <div class="group-head">
-        <div><b>${esc(groupTitle(s, info))}</b> ${warn}</div>
-        <span class="cnt">재원 ${all.filter(p => p.isResident).length} / 비재원 ${all.filter(p => !p.isResident).length} / 참석 ${all.filter(p => p.attended).length}명</span>
+        <div><b>${d ? d + '단지' : '단지 미지정 (확인 필요)'}</b></div>
+        <span class="cnt">${cnt(all)}</span>
       </div>
       <div class="table-wrap">
         <table>
           <thead><tr>
             <th>참가</th><th>구분</th><th>이름</th><th>학교(학년)</th><th>연락처</th><th>신청 회차</th><th>최종 수정자</th><th></th>
           </tr></thead>
-          <tbody>${rows.map(p => rowHtml(p, nums, locked)).join('')}</tbody>
+          <tbody>${body}</tbody>
         </table>
       </div>`;
   }
   area.innerHTML = html || `<div class="empty">조건에 맞는 신청자가 없습니다.</div>`;
 }
+
 function renderStatus() {
   const s = meta.summary || {};
   $('statusLine').textContent = meta.savedAt
@@ -1179,16 +1249,23 @@ $('listArea').addEventListener('change', async e => {
 });
 
 $('listArea').addEventListener('click', async e => {
-  const id = e.target.dataset.del;
-  if (!id) return;
-  if (!confirm('이 현장 참석자를 삭제할까요?')) return;
+  const btn = e.target.closest('[data-del]');
+  if (!btn) return;
+  const id = btn.dataset.del;
+  const col = btn.dataset.col === 'roster' ? 'roster' : 'walkins';
+  if (col === 'roster' && !isAdmin) return;
+  const msg = col === 'roster'
+    ? '이 신청자를 명단에서 삭제할까요?\n삭제 후에는 되돌릴 수 없습니다.'
+    : '이 현장 참석자를 삭제할까요?';
+  if (!confirm(msg)) return;
   try {
-    await deleteDoc(doc(db, 'walkins', id));
+    await deleteDoc(doc(db, col, id));
     toast('삭제했습니다.');
   } catch (err) {
     alert('삭제하지 못했습니다.\n' + err.message);
   }
 });
+
 
 $('addBtn').addEventListener('click', () => {
   $('addSession').innerHTML = sessOptions(0, sessionNums(displayPeople()));
