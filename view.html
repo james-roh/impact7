@@ -69,7 +69,10 @@
   .manual-title-input:hover, .manual-title-input:focus { border-color: #d1d5db; background: #fff; outline: none; }
   .manual-title-input[readonly]:hover { border-color: transparent; background: transparent; }
 
+  tr.day-head td { background: #eff6ff; color: #0369a1; font-weight: 700; font-size: 13px; padding: 9px 10px; border-top: 2px solid #bfdbfe; }
+  tr.day-head .cnt { float: right; color: #6b7280; font-weight: 400; font-size: 12px; }
   tr.sub-head td { background: #fafafa; font-size: 12px; color: #374151; padding: 7px 10px; border-top: 1px solid #e5e7eb; }
+
   tr.sub-head .cnt { float: right; color: #6b7280; font-weight: 400; }
   tr.sub-head .warn { color: #b45309; margin-left: 6px; font-weight: 400; }
   td.sess-text { color: #374151; }
@@ -741,7 +744,8 @@ function rowHtml(p, info, locked) {
       <td><b>${esc(p.name)}</b></td>
       <td>${esc(schoolGrade(p))}</td>
       <td>${esc(fmtPhone(p.phone))}</td>
-      <td class="sess-text">${esc(sessText(p.session, info))}</td>
+      <td class="sess-text">${esc(schoolOfSession(p.session, info) || sessText(p.session, info))}</td>
+
       <td class="editor">${editor}</td>
     </tr>`;
 }
