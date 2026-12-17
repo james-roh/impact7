@@ -139,7 +139,7 @@
         <div class="hint" id="syncMsg" style="margin-top:8px"></div>
       </section>
 
-      <div class="pending hidden" id="pendingBanner">저장 전 미리보기입니다. 「저장하기」를 누르기 전까지 다른 사용자에게는 보이지 않습니다. 이미 저장된 신청자는 지금도 참가 체크를 할 수 있고, 새로 추가될 신청자는 저장한 뒤에 체크할 수 있습니다.</div>
+      <div class="pending hidden" id="pendingBanner">저장 전 미리보기입니다. 「저장하기」를 누르기 전까지 다른 사용자에게는 보이지 않습니다. 참가 체크는 지금도 할 수 있으며, 아직 저장되지 않은 신청자는 체크할 때 함께 저장됩니다.</div>
       <div class="status" id="statusLine"></div>
 
       <section class="stats">
@@ -714,9 +714,9 @@ function renderList(people) {
     return;
   }
   const info = currentSessions();
-  // 미리보기 중이어도 이미 저장된 신청자와 현장 참석자는 체크할 수 있습니다.
-  const savedIds = new Set(rosterDocs.map(d => d.id));
-  const isLocked = p => !!pending && p.kind === 'applicant' && !savedIds.has(p.id);
+  // 참가 체크는 언제나 할 수 있습니다. (저장 안 된 신청자는 체크할 때 함께 저장)
+  const isLocked = () => false;
+
   const sOf = p => Number(p.session) || 0;
   const dOf = p => danjiOf(sOf(p), info);
   const cnt = arr => `재원 ${arr.filter(p => p.isResident).length} / 비재원 ${arr.filter(p => !p.isResident).length} / 참석 ${arr.filter(p => p.attended).length}명`;
@@ -1185,16 +1185,34 @@ $('searchInput').addEventListener('input', render);
 $('listArea').addEventListener('change', async e => {
   const t = e.target;
   if (!t.matches('input[type=checkbox]') || !t.dataset.id) return;
-  // 미리보기 중에는 아직 저장되지 않은 신청자만 막습니다.
-  if (pending && t.dataset.kind === 'applicant' && !rosterDocs.some(d => d.id === t.dataset.id)) return;
+  const on = t.checked;
+  const id = t.dataset.id;
+  const fields = { attended: on, attendedAt: on ? nowStr() : null };
   try {
-    const on = t.checked;
-    await updateEntry(t.dataset.kind, t.dataset.id, { attended: on, attendedAt: on ? nowStr() : null });
+    const saved = t.dataset.kind === 'walkin' || rosterDocs.some(d => d.id === id);
+    if (saved) {
+      await updateEntry(t.dataset.kind, id, fields);
+    } else {
+      // 미리보기 중 아직 저장되지 않은 신청자: 이 사람을 먼저 저장하면서 참가 표시
+      const p = pending && pending.base.find(x => x.id === id);
+      if (!p) { render(); return; }
+      await setDoc(doc(db, 'roster', id), {
+        ...toStore(p),
+        ...fields,
+        lastEditor: me(),
+        lastEditedAt: serverTimestamp()
+      });
+    }
+    toast(on ? '참가로 체크했습니다.' : '참가 체크를 해제했습니다.');
   } catch (err) {
-    alert('변경을 저장하지 못했습니다.\n' + err.message);
+    const denied = err.code === 'permission-denied' || /permission/i.test(err.message);
+    alert(denied
+      ? '권한이 없어 저장하지 못했습니다.\nFirestore 보안 규칙에서 roster·walkins 문서의 「form」 필드를 허용해야 합니다.\n(' + err.message + ')'
+      : '변경을 저장하지 못했습니다.\n' + err.message);
     render();
   }
 });
+
 
 $('listArea').addEventListener('click', async e => {
   const btn = e.target.closest('[data-del]');
