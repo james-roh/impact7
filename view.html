@@ -56,7 +56,6 @@
   .badge.res { background: #e0e7ff; color: #3730a3; }
   .badge.non { background: #f3f4f6; color: #4b5563; }
   .badge.man { background: #fef3c7; color: #92400e; }
-  select.sess-sel { padding: 4px 6px; border: 1px solid #d1d5db; border-radius: 6px; font-size: 12px; }
   .empty { text-align: center; padding: 50px 0; color: #6b7280; }
   .login-box { text-align: center; padding: 40px 16px; }
   .pending { background: #fef3c7; color: #92400e; border: 1px solid #fcd34d; border-radius: 8px; padding: 10px 12px; font-size: 13px; margin-bottom: 12px; }
@@ -76,9 +75,7 @@
   td.sess-text { color: #374151; }
 
   .hidden { display: none !important; }
-
   body:not(.is-admin) .admin-only { display: none !important; }
-  input.memo-input { width: 100%; min-width: 200px; padding: 4px 6px; border: 1px solid #d1d5db; border-radius: 6px; font-size: 12px; }
 
   @media (max-width: 900px) {
     .layout { grid-template-columns: 1fr; }
@@ -106,16 +103,15 @@
 <div class="layout">
 
   <!-- 왼쪽: 설명서 영역 -->
-<aside class="sidebar" id="manualArea">
-  <section class="card">
-<input id="manualTitle" class="manual-title-input" type="text" value="내신간담회 2026_2학기" maxlength="40">
-  </section>
-  <div class="sidebar-spacer"></div>
-  <section class="card">
-    <div id="archiveList"></div>
-  </section>
-</aside>
-
+  <aside class="sidebar" id="manualArea">
+    <section class="card">
+      <input id="manualTitle" class="manual-title-input" type="text" value="내신간담회 2026_2학기" maxlength="40">
+    </section>
+    <div class="sidebar-spacer"></div>
+    <section class="card">
+      <div id="archiveList"></div>
+    </section>
+  </aside>
 
   <!-- 오른쪽: 작업 영역 -->
   <main class="main">
@@ -132,25 +128,20 @@
         <h2>원 신청 데이터 입력 및 분석 <span class="hint">(관리자 전용)</span></h2>
         <textarea id="rawInput" placeholder="신청서 원본을 그대로 붙여넣으세요 (엑셀/구글 시트에서 복사한 탭 구분 데이터).&#10;머리글 행(이름·학교·학년·연락처·재원 구분)을 함께 붙여넣으면 열 위치를 자동으로 인식합니다.&#10;신청일시(2026-10-25T08:30:07.525Z 형식)가 있는 줄을 신청 데이터로 인식합니다."></textarea>
         <div class="row">
-          <span class="hint">※ 「데이터 분석하기」는 미리보기만 합니다. 「저장하기」를 눌러야 모든 사용자에게 공개됩니다. 테스트/세븐중 데이터는 제외하고, 같은 회차 중복은 최종 신청만 남기며, 여러 회차 중복은 비고에 표시합니다.</span>
+          <span class="hint">※ 「데이터 분석하기」는 미리보기만 합니다. 「저장하기」를 눌러야 모든 사용자에게 공개됩니다. 테스트/세븐중 데이터는 제외하고, 같은 회차 중복은 최종 신청만 남깁니다.</span>
           <div>
             <button class="btn" id="resetBtn">초기화</button>
             <button class="btn primary" id="analyzeBtn">데이터 분석하기</button>
-<button class="btn sheet" id="saveBtn" disabled>저장하기</button>
-<button class="btn" id="archiveBtn">참석 현황 저장</button>
-
+            <button class="btn sheet" id="saveBtn" disabled>저장하기</button>
+            <button class="btn" id="archiveBtn">참석 현황 저장</button>
           </div>
         </div>
         <div class="hint" id="syncMsg" style="margin-top:8px"></div>
       </section>
 
-      <div class="pending hidden" id="pendingBanner">저장 전 미리보기입니다. 「저장하기」를 누르기 전까지 다른 사용자에게는 보이지 않으며, 이 상태에서는 출석 체크와 회차 변경이 잠깁니다.</div>
+      <div class="pending hidden" id="pendingBanner">저장 전 미리보기입니다. 「저장하기」를 누르기 전까지 다른 사용자에게는 보이지 않습니다. 이미 저장된 신청자는 지금도 참가 체크를 할 수 있고, 새로 추가될 신청자는 저장한 뒤에 체크할 수 있습니다.</div>
       <div class="status" id="statusLine"></div>
 
-      <div style="display:flex;justify-content:flex-end;align-items:center;gap:8px;margin-bottom:8px">
-        <span class="hint">회차 선택</span>
-        <select id="sessionFilter" style="padding:6px 10px;border:1px solid #d1d5db;border-radius:6px;font-size:13px"><option value="all">전체 회차</option></select>
-      </div>
       <section class="stats">
         <div class="stat"><div class="label">신청 건수 (회차별 기준)</div><div class="num" id="sTotal">0건</div></div>
         <div class="stat"><div class="label">현재 참석자</div><div class="num" id="sAttended" style="color:#059669">0명</div></div>
@@ -171,9 +162,7 @@
             <option value="yes">참석</option>
             <option value="no">미참석</option>
           </select>
-<span class="sortnote">정렬 방식: <b>단지 순 / 시간·학교 순 / 이름 가나다순</b></span>
-
-
+          <span class="sortnote">정렬 방식: <b>단지 순 / 시간·학교 순 / 이름 가나다순</b></span>
         </div>
       </section>
 
@@ -246,17 +235,14 @@ const EXTRA_STAFF = ['impact7eng@gmail.com'];
 // ★ 현재 진행 중인 신청서 구분값 (영문·숫자·_ 만 사용)
 //   이 값이 붙은 데이터만 화면에 표시됩니다.
 //   기존 「고교선택 설명회 2027」 데이터에는 이 값이 없으므로 그대로 보존되고 화면에만 나오지 않습니다.
-//   다음에 또 다른 신청서를 받을 때는 이 값만 새 이름으로 바꾸면 됩니다.
 const ACTIVE_FORM = 'naesin_2026_2';
 
 const EXCLUDE_RE = /테스트|test|sample|샘플|세븐중/i;
 const ISO_RE = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/;
-const MANUAL_TITLE_KEY = 'briefing_manual_title_v1';
 const MANUAL_TITLE_DEFAULT = '내신간담회 2026_2학기';
 const BATCH_LIMIT = 400;
 
-// 머리글 행 인식 규칙 (원본에 머리글이 있으면 열 위치를 자동으로 맞춥니다)
-// re: 이 단어가 있으면 해당 열, not: 이 단어가 있으면 제외
+// 머리글 행 인식 규칙 (re: 이 단어가 있으면 해당 열, not: 이 단어가 있으면 제외)
 const HEADER_RULES = {
   session:  { re: /회차|일정|참석\s*(희망|가능)?\s*(일|날짜|시간)|희망\s*(일|날짜|시간)|간담회|설명회/, not: /신청\s*일시|타임스탬프|timestamp|제출/i },
   resident: { re: /재원|구분/ },
@@ -273,17 +259,11 @@ const DATE_LIKE_RE = /\d{1,2}\s*월\s*\d{1,2}\s*일|\d{1,2}\s*\/\s*\d{1,2}|(오�
 // 연락처처럼 보이는 칸 (01012345678, 010-1234-5678)
 const PHONE_LIKE_RE = /^0\d[\d\-\s]{7,}$/;
 
-// 연락처처럼 보이는 칸 (01012345678, 010-1234-5678)
-const PHONE_LIKE_RE = /^0\d[\d\-\s]{7,}$/;
-
-
-
 const app = initializeApp(firebaseConfig);
 const auth = getAuth(app);
 const db = getFirestore(app);
 const provider = new GoogleAuthProvider();
 provider.setCustomParameters({ prompt: 'select_account' });
-
 
 let user = null;
 let isAdmin = false;
@@ -345,13 +325,6 @@ function schoolGrade(p) {
   if (!g) return s;
   return s ? `${s} (${g})` : `(${g})`;
 }
-
-// 회차 선택 목록용 시작 시간: 「오전 11:00 ~」
-function startTime(schedule) {
-  const first = String(schedule || '').split('~')[0];
-  const m = first.match(/(오전|오후)\s*\d{1,2}:\d{2}/);
-  return m ? m[0] : first.trim();
-}
 // 회차의 단지 번호: 장소·일정에 「2단지」「10단지」가 있으면 그 숫자, 없으면 0
 function danjiOf(n, info) {
   const i = info[n] || {};
@@ -369,20 +342,18 @@ function timeKey(schedule) {
   else if (!m[1] && h >= 1 && h <= 7) h += 12;
   return h * 60 + min;
 }
-// 신청 회차 표시 글자: 「1:00 경복여고」
+// 신청 회차 표시 글자: 「1:00 경복여고」, 「신서중」
 function sessText(n, info) {
   if (!Number(n)) return '미지정';
   return (info[n] && info[n].schedule) || `${n}회차`;
 }
-// 회차 정렬: 시간 → 학교(글자) 순
+// 회차 정렬: 중등/고등 → 시간 → 학교(글자) 순
 function compareSession(a, b, info) {
   return String(info[a]?.place || '').localeCompare(String(info[b]?.place || ''), 'ko', { numeric: true })
     || timeKey(info[a]?.schedule) - timeKey(info[b]?.schedule)
     || sessText(a, info).localeCompare(sessText(b, info), 'ko', { numeric: true })
     || a - b;
 }
-
-
 
 /* ---------- 파싱 ---------- */
 function detectHeader(cells) {
@@ -401,11 +372,10 @@ function cleanLabel(s) {
   return String(s || '').replace(/\(신청서[^)]*\)/g, '').replace(/\s+/g, ' ').trim();
 }
 
-// 「N회차」가 없는 신청서: 일정 문구별로 회차 번호를 붙입니다.
-// 이미 저장된 회차와 일정이 같으면 같은 번호를 써서 번호가 바뀌지 않게 합니다.
+// 「N회차」가 없는 신청서: 일정(학교) + 장소(단지)별로 회차 번호를 붙입니다.
+// 이미 저장된 회차와 같으면 같은 번호를 써서 번호가 바뀌지 않게 합니다.
 function assignSessionNumbers(records) {
   const saved = meta.sessions || {};
-  // 일정 + 장소(단지)를 함께 기준으로 삼아, 같은 시간·학교라도 단지가 다르면 다른 회차로 나눕니다.
   const keyOf = (label, place) => `${cleanLabel(label)}|${String(place || '').trim()}`;
   const byKey = new Map();
   for (const [n, v] of Object.entries(saved)) {
@@ -418,7 +388,6 @@ function assignSessionNumbers(records) {
   for (const k of keys) if (!byKey.has(k)) byKey.set(k, next++);
   for (const r of records) if (!r.session && r.sessLabel) r.session = byKey.get(keyOf(r.sessLabel, r.place));
 }
-
 
 function parseRaw(text) {
   const records = [];
@@ -484,7 +453,6 @@ function parseRaw(text) {
       records.push({ ...base, session: parseInt(m[1], 10), sessLabel: '', schedule: cleanLabel(m[2]) });
     } else if (anchored) {
       // ② 간담회 형식: 기준 칸 뒤 ~ 신청일시 앞에서 값이 있는 칸 = 실제 신청한 학교(시간)
-      //    「신서중」처럼 시간이 없어도 읽고, 두 곳을 골랐으면 각각 한 줄씩 만듭니다.
       const choices = [...new Set(c.slice(placeIdx + 1, tsIdx).map(cleanLabel).filter(Boolean))];
       if (!choices.length) records.push({ ...base, session: 0, sessLabel: '', schedule: '' });
       for (const ch of choices) records.push({ ...base, session: 0, sessLabel: ch, schedule: ch });
@@ -499,8 +467,6 @@ function parseRaw(text) {
 
   assignSessionNumbers(records);
 
-
-
   // 회차별 일시·장소 정보
   const info = {};
   for (const r of records) {
@@ -511,7 +477,6 @@ function parseRaw(text) {
   }
   return { records, info, lines, unparsed, excluded };
 }
-
 
 function finalizeInfo(info) {
   const out = {};
@@ -596,7 +561,7 @@ function analyze(raw) {
   return { applicants, sessions, summary };
 }
 
-// 새로 분석한 명단에 기존 출석·회차 배정·비고 값을 이어 붙입니다.
+// 새로 분석한 명단에 기존 출석·회차 배정 값을 이어 붙입니다.
 function mergeWithExisting(base) {
   const old = new Map(rosterDocs.map(d => [d.id, d]));
   return base.map(a => {
@@ -604,7 +569,6 @@ function mergeWithExisting(base) {
     if (!o) return a;
     return {
       ...a,
-      ...(o.memo !== undefined ? { memo: o.memo } : {}),
       session: Number(o.session) || 0,
       attended: !!o.attended,
       attendedAt: o.attendedAt || null,
@@ -645,7 +609,6 @@ function displayPeople() {
 }
 function sessionNums(people) {
   const set = new Set([
-    1, 2, 3, 4,
     ...Object.keys(currentSessions()).map(Number),
     ...people.map(p => Number(p.session) || 0)
   ]);
@@ -656,7 +619,8 @@ function sessionKeys(people) {
   if (people.some(p => !Number(p.session))) keys.push(0);
   return keys;
 }
-function sessOptions(cur, nums, withDelete = false) {
+// 현장 참석자 추가 창의 회차 목록: 「2단지 · 1:00 경복여고」
+function sessOptions(cur, nums) {
   const info = currentSessions();
   const cn = Number(cur) || 0;
   const sorted = [...nums].sort((a, b) =>
@@ -666,18 +630,9 @@ function sessOptions(cur, nums, withDelete = false) {
     const label = `${d ? d + '단지 · ' : ''}${sessText(n, info)}`;
     return `<option value="${n}" ${n === cn ? 'selected' : ''}>${esc(label)}</option>`;
   });
-
-  let html = `<option value="0" ${cn === 0 ? 'selected' : ''}>미지정</option>` + opts.join('');
-  // 관리자에게만 맨 아래에 「삭제」 항목을 추가합니다.
-  if (withDelete && isAdmin) html += `<option value="delete">삭제</option>`;
-  return html;
+  return `<option value="0" ${cn === 0 ? 'selected' : ''}>미지정</option>` + opts.join('');
 }
 
-function groupTitle(n, info) {
-  if (!n) return '회차 미지정 (확인 필요)';
-  const i = info[n] || {};
-  return [`${n}회차`, i.schedule || '일시 정보 없음', i.place || '장소 정보 없음'].join(' · ');
-}
 function sortFn(a, b) {
   const byName = (a.name || '').localeCompare(b.name || '', 'ko');
   if (byName !== 0) return byName;
@@ -689,53 +644,29 @@ function filterPeople(people) {
   const q = $('searchInput').value.trim().toLowerCase();
   const rt = $('residentFilter').value;
   const at = $('attendFilter').value;
-  const ss = $('sessionFilter').value;
   return people.filter(p => {
     if (q && !((p.name || '') + (p.school || '')).toLowerCase().includes(q)) return false;
     if (rt === 'resident' && !p.isResident) return false;
     if (rt === 'non' && p.isResident) return false;
     if (at === 'yes' && !p.attended) return false;
     if (at === 'no' && p.attended) return false;
-    if (ss !== 'all' && String(Number(p.session) || 0) !== ss) return false;
     return true;
   });
 }
 
 /* ---------- 렌더링 ---------- */
-function refreshSessionFilter(people) {
-  const sel = $('sessionFilter');
-  const cur = sel.value;
-  const info = currentSessions();
-  const keys = sessionKeys(people).sort((a, b) =>
-    (a === 0) - (b === 0) || (danjiOf(a, info) || 9999) - (danjiOf(b, info) || 9999) || compareSession(a, b, info));
-  sel.innerHTML = '<option value="all">전체 회차</option>' + keys.map(n => {
-    const d = danjiOf(n, info);
-    const label = n ? `${d ? d + '단지 · ' : ''}${sessText(n, info)}` : '회차 미지정';
-    return `<option value="${n}">${esc(label)}</option>`;
-  }).join('');
-  sel.value = [...sel.options].some(o => o.value === cur) ? cur : 'all';
-}
-
 function renderStats(people) {
-  const sel = $('sessionFilter').value;
-  const scope = sel === 'all'
-    ? people
-    : people.filter(p => String(Number(p.session) || 0) === sel);
-  const apps = scope.filter(p => p.kind === 'applicant');
+  const apps = people.filter(p => p.kind === 'applicant');
   const appAttended = apps.filter(p => p.attended).length;
 
   $('sTotal').textContent = apps.length + '건';
-  $('sAttended').textContent = scope.filter(p => p.attended).length + '명';
-  $('sResident').textContent = scope.filter(p => p.isResident).length + '명';
+  // 현재 참석자: 체크된 신청자 + 현장 참석자
+  $('sAttended').textContent = people.filter(p => p.attended).length + '명';
+  $('sResident').textContent = people.filter(p => p.isResident).length + '명';
 
-  // 참석률은 회차를 하나 고른 경우에만 계산합니다.
-  if (sel === 'all') {
-    $('sRate').innerHTML = '<span style="font-size:14px;font-weight:600;color:#6b7280">회차 선택</span>' +
-      '<div style="font-size:11px;color:#6b7280;font-weight:400;margin-top:4px">위에서 회차를 고르면 참석률이 표시됩니다</div>';
-  } else {
-    const rate = apps.length ? Math.round(appAttended / apps.length * 100) : 0;
-    $('sRate').textContent = rate + '%';
-  }
+  // 참석률: 전체 신청 건수 대비 참석 체크 비율 (현장 참석자 제외)
+  const rate = apps.length ? Math.round(appAttended / apps.length * 100) : 0;
+  $('sRate').textContent = rate + '%';
 }
 
 function origSessionOf(p) {
@@ -771,7 +702,6 @@ function rowHtml(p, info, locked) {
     </tr>`;
 }
 
-
 function renderList(people) {
   const area = $('listArea');
   if (!people.length) {
@@ -784,7 +714,9 @@ function renderList(people) {
     return;
   }
   const info = currentSessions();
-  const locked = !!pending;
+  // 미리보기 중이어도 이미 저장된 신청자와 현장 참석자는 체크할 수 있습니다.
+  const savedIds = new Set(rosterDocs.map(d => d.id));
+  const isLocked = p => !!pending && p.kind === 'applicant' && !savedIds.has(p.id);
   const sOf = p => Number(p.session) || 0;
   const dOf = p => danjiOf(sOf(p), info);
   const cnt = arr => `재원 ${arr.filter(p => p.isResident).length} / 비재원 ${arr.filter(p => !p.isResident).length} / 참석 ${arr.filter(p => p.attended).length}명`;
@@ -797,7 +729,7 @@ function renderList(people) {
     if (!rows.length) continue;
     const all = people.filter(p => dOf(p) === d);
 
-    // 단지 안에서 신청 회차(시간 → 학교) 순, 미지정은 맨 아래
+    // 단지 안에서 신청 회차(중등/고등 → 시간 → 학교) 순, 미지정은 맨 아래
     const sessions = [...new Set(rows.map(sOf))]
       .sort((a, b) => (a === 0) - (b === 0) || compareSession(a, b, info));
     let body = '';
@@ -808,8 +740,7 @@ function renderList(people) {
       // 소제목: 「고등 · 1:00 경복여고」, 「중등 · 신서중」
       const kind = String(info[s]?.place || '').replace(/\d+\s*단지/, '').trim();
       body += `<tr class="sub-head"><td colspan="8"><b>${kind ? esc(kind) + ' · ' : ''}${esc(sessText(s, info))}</b>${warn}<span class="cnt">${cnt(sAll)}</span></td></tr>`
-
-        + sRows.map(p => rowHtml(p, info, locked)).join('');
+        + sRows.map(p => rowHtml(p, info, isLocked(p))).join('');
     }
 
     html += `
@@ -840,7 +771,6 @@ function render() {
   $('pendingBanner').classList.toggle('hidden', !pending);
   $('saveBtn').disabled = !pending;
   const people = displayPeople();
-  refreshSessionFilter(people);
   renderStats(people);
   renderList(people);
   renderStatus();
@@ -956,7 +886,6 @@ async function onSave() {
   }
 }
 
-
 function onReset() {
   if (!isAdmin) return;
   if (!$('rawInput').value.trim() && !pending) {
@@ -1028,10 +957,11 @@ async function onArchive() {
     return;
   }
   const data = buildArchive();
+  const info = currentSessions();
   const applied = data.sessions.reduce((a, s) => a + s.applied, 0);
   const attended = data.sessions.reduce((a, s) => a + s.attended, 0);
   const lines = data.sessions.map(s =>
-    `${s.session ? s.session + '회차' : '미지정'}: 참석 ${s.attended} / 신청 ${s.applied} (${s.rate}%)`
+    `${s.session ? sessText(s.session, info) : '미지정'}: 참석 ${s.attended} / 신청 ${s.applied} (${s.rate}%)`
   ).join('\n');
   if (!confirm(`아래 참석 현황을 저장할까요?\n\n${lines}\n\n저장본은 이후 출석을 바꿔도 변하지 않습니다.`)) return;
 
@@ -1120,8 +1050,8 @@ function renderArchiveViewV2(d) {
   const head = `<h2 style="font-size:16px;margin:0 0 4px">${esc(d.title)} · 참석 현황</h2>
     <p class="hint">저장: ${esc(d.savedAt)} (${esc(d.savedBy)}) · 읽기 전용</p>`;
   const body = d.sessions.map(s => {
-    const sessLabel = s.session ? s.session + '회차' : '미지정';
-    const label = `${s.session ? s.session + '회차' : '회차 미지정'} · ${esc(s.schedule || '일시 정보 없음')} · ${esc(s.place || '장소 정보 없음')}`;
+    const sessLabel = s.session ? (s.schedule || s.session + '회차') : '미지정';
+    const label = `${s.place || '장소 정보 없음'} · ${s.schedule || (s.session ? s.session + '회차' : '회차 미지정')}`;
     const rows = [
       ...s.applicants.map(p => ({ ...p, walk: false })),
       ...s.walkins.map(w => ({ ...w, attended: true, walk: true }))
@@ -1132,12 +1062,12 @@ function renderArchiveViewV2(d) {
         <td><b>${esc(p.name)}</b></td>
         <td>${esc(schoolGrade(p))}</td>
         <td>${esc(p.phone)}</td>
-        <td>${sessLabel}</td>
+        <td>${esc(sessLabel)}</td>
         <td class="editor">${esc(p.lastEditor || '')}</td>
       </tr>`).join('');
     return `
       <div class="group-head">
-        <div><b>${label}</b></div>
+        <div><b>${esc(label)}</b></div>
         <span class="cnt">신청 ${s.applied}건 · 참석 ${s.attended}명 · 참석률 ${s.rate}%${s.walkins.length ? ` · 현장 ${s.walkins.length}명(참석률 제외)` : ''}</span>
       </div>
       <div class="table-wrap">
@@ -1149,7 +1079,6 @@ function renderArchiveViewV2(d) {
   }).join('');
   return head + body;
 }
-
 
 /* ---------- 실시간 구독 ---------- */
 function stopListening() {
@@ -1188,7 +1117,6 @@ function startListening() {
     renderArchiveList();
   }, fail));
 }
-
 
 /* ---------- 로그인 ---------- */
 onAuthStateChanged(auth, async u => {
@@ -1251,29 +1179,17 @@ $('archiveList').addEventListener('click', e => {
 });
 
 $('searchInput').addEventListener('input', render);
-['sessionFilter', 'residentFilter', 'attendFilter'].forEach(id => $(id).addEventListener('change', render));
+['residentFilter', 'attendFilter'].forEach(id => $(id).addEventListener('change', render));
 
+// 참가 체크 → Firestore 저장 → 실시간 구독으로 「현재 참석자」가 바로 갱신됩니다.
 $('listArea').addEventListener('change', async e => {
   const t = e.target;
-  if (!t.dataset.id || pending) return;
+  if (!t.matches('input[type=checkbox]') || !t.dataset.id) return;
+  // 미리보기 중에는 아직 저장되지 않은 신청자만 막습니다.
+  if (pending && t.dataset.kind === 'applicant' && !rosterDocs.some(d => d.id === t.dataset.id)) return;
   try {
-    if (t.matches('input[type=checkbox]')) {
-      const on = t.checked;
-      await updateEntry(t.dataset.kind, t.dataset.id, { attended: on, attendedAt: on ? nowStr() : null });
-    } else if (t.matches('select.sess-sel')) {
-      if (t.value === 'delete') {
-        if (!isAdmin) return;
-        if (!confirm('이 신청자를 명단에서 삭제할까요?\n삭제 후에는 되돌릴 수 없습니다.')) {
-          render();
-          return;
-        }
-        const col = t.dataset.kind === 'walkin' ? 'walkins' : 'roster';
-        await deleteDoc(doc(db, col, t.dataset.id));
-        toast('삭제했습니다.');
-        return;
-      }
-      await updateEntry(t.dataset.kind, t.dataset.id, { session: Number(t.value) });
-    }
+    const on = t.checked;
+    await updateEntry(t.dataset.kind, t.dataset.id, { attended: on, attendedAt: on ? nowStr() : null });
   } catch (err) {
     alert('변경을 저장하지 못했습니다.\n' + err.message);
     render();
@@ -1297,7 +1213,6 @@ $('listArea').addEventListener('click', async e => {
     alert('삭제하지 못했습니다.\n' + err.message);
   }
 });
-
 
 $('addBtn').addEventListener('click', () => {
   $('addSession').innerHTML = sessOptions(0, sessionNums(displayPeople()));
